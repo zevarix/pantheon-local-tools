@@ -577,6 +577,11 @@ CI runs syntax validation, ShellCheck, and the shell integration suite on Ubuntu
 
 Contributions are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+## Sponsorship
+
+You can support ongoing development, maintenance, testing, and documentation
+through [GitHub Sponsors](https://github.com/sponsors/zevarix).
+
 ## License
 
 MIT license. See [`LICENSE`](LICENSE).

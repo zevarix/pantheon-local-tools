@@ -119,7 +119,7 @@ PACKAGES_GZ="$PACKAGES.gz"
 gzip -n -9 -c "$PACKAGES" > "$PACKAGES_GZ"
 
 if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
-  printf '%s\n' "$SOURCE_DATE_EPOCH" | grep -Eq '^[0-9]+$' ||
+  grep -Eq '^[0-9]+$' <<< "$SOURCE_DATE_EPOCH" ||
     die 'SOURCE_DATE_EPOCH must be an integer'
   RELEASE_DATE=$(date -u -R -d "@$SOURCE_DATE_EPOCH")
 else

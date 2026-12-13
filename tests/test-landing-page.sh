@@ -36,4 +36,9 @@ if bash "$VALIDATOR" "$BROKEN_HTML" "$CSS" >/dev/null 2>&1; then
   fail 'validator accepted missing studio attribution'
 fi
 
+sed 's/class="feature-eyebrow"/class="feature-number"/' "$HTML" > "$BROKEN_HTML"
+if bash "$VALIDATOR" "$BROKEN_HTML" "$CSS" >/dev/null 2>&1; then
+  fail 'validator accepted decorative workflow numbers'
+fi
+
 printf 'test-landing-page: PASS\n'

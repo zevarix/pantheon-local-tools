@@ -45,6 +45,15 @@ require_text "$HTML_FILE" 'DDEV' 'DDEV support wording is missing'
 require_text "$HTML_FILE" 'Lando' 'Lando support wording is missing'
 require_text "$HTML_FILE" 'class="terminal-motion-toggle"' 'hero motion pause/play control is missing'
 require_text "$HTML_FILE" 'aria-label="Pause hero animation"' 'hero motion control accessible label is missing'
+
+if grep -Fq 'class="feature-number"' "$HTML_FILE"; then
+  die 'decorative workflow numbers must be replaced by icons'
+fi
+for label in DOCTOR CHECKOUT ESTATE MULTIDEV PULL STATUS; do
+  require_text "$HTML_FILE" "</svg><span>$label</span></p>" "workflow icon or label is missing: $label"
+done
+require_text "$CSS_FILE" '.feature-icon {' 'workflow icon sizing is missing'
+
 require_text "$HTML_FILE" "hero.classList.toggle('hero--motion-paused')" 'hero motion toggle behavior is missing'
 
 nav_block=$(sed -n '/<nav class="primary-nav"/,/<\/nav>/p' "$HTML_FILE")

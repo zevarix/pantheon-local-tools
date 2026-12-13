@@ -35,7 +35,7 @@ validate_id() {
   value=$2
 
   [ -n "$value" ] || die "$label cannot be empty"
-  printf '%s\n' "$value" | LC_ALL=C grep -Eq '^[a-z0-9][a-z0-9-]*$' ||
+  printf '%s\n' "$value" | LC_ALL=C grep -E '^[a-z0-9][a-z0-9-]*$' >/dev/null ||
     die "$label must use lowercase letters, numbers, and hyphens"
 }
 

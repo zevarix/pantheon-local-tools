@@ -16,7 +16,7 @@ OUTPUT=$4
 
 [ -n "$VERSION" ] || die 'VERSION cannot be empty'
 [ -n "$URL" ] || die 'URL cannot be empty'
-printf '%s\n' "$SHA256" | LC_ALL=C grep -Eq '^[0-9a-fA-F]{64}$' || die 'SHA256 must contain exactly 64 hexadecimal characters'
+printf '%s\n' "$SHA256" | LC_ALL=C grep -E '^[0-9a-fA-F]{64}$' >/dev/null || die 'SHA256 must contain exactly 64 hexadecimal characters'
 case "$VERSION$URL$OUTPUT" in
   *$'\n'*|*$'\r'*) die 'arguments cannot contain newlines' ;;
 esac

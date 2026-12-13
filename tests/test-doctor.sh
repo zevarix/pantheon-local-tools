@@ -403,7 +403,7 @@ assert_file_not_contains "$INT_STDOUT" 'Pantheon Local Tools doctor'
 assert_file_contains "$MOCK_TERMINUS_LOG" 'terminus|env:list|alpha-block|--format=list|--field=id'
 assert_file_not_contains "$MOCK_TERMINUS_LOG" 'terminus|env:list|beta-later|--format=list|--field=id'
 [ ! -e "$INT_RECORD" ] || fail 'interrupted doctor published a partial operation record'
-if find "$TMPDIR" -maxdepth 1 -type d -name 'pantheon-local-doctor.*' -print -quit | grep -q .; then
+if find "$TMPDIR" -maxdepth 1 -type d -name 'pantheon-local-doctor.*' -print -quit | grep . >/dev/null; then
   fail 'interrupted doctor left temporary diagnostic state behind'
 fi
 unset MOCK_BLOCK_ENV_SITE MOCK_BLOCK_READY_FILE

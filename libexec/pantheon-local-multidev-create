@@ -103,7 +103,7 @@ require_command() {
 validate_component() {
   local label=$1 value=$2
   [ -n "$value" ] || die "$label cannot be empty"
-  printf '%s\n' "$value" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*$' || \
+  printf '%s\n' "$value" | LC_ALL=C grep -E '^[A-Za-z0-9][A-Za-z0-9_-]*$' >/dev/null || \
     die "$label contains unsupported characters: $value"
 }
 
@@ -128,7 +128,7 @@ validate_new_environment() {
   local env=$1
   [ -n "$env" ] || die 'new Multidev environment cannot be empty'
   [ "${#env}" -le 11 ] || die 'new Multidev environment must contain at most 11 characters'
-  printf '%s\n' "$env" | LC_ALL=C grep -Eq '^[a-z0-9][a-z0-9-]*$' || \
+  printf '%s\n' "$env" | LC_ALL=C grep -E '^[a-z0-9][a-z0-9-]*$' >/dev/null || \
     die 'new Multidev environment must use lowercase letters, numbers, and dashes, starting with a letter or number'
   case "$env" in
     master|settings|team|support|multidev|debug|files|tags|billing)
@@ -140,7 +140,7 @@ validate_new_environment() {
 validate_group() {
   local group=$1
   [ -n "$group" ] || die 'group cannot be empty'
-  printf '%s\n' "$group" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*$' || \
+  printf '%s\n' "$group" | LC_ALL=C grep -E '^[A-Za-z0-9][A-Za-z0-9._-]*$' >/dev/null || \
     die 'group may contain letters, numbers, dot, underscore, and hyphen'
 }
 

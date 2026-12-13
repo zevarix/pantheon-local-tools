@@ -19,7 +19,7 @@ HELP
 }
 die() { printf '%s: %s\n' "$PROGRAM_NAME" "$*" >&2; exit 40; }
 valid_site() {
-  [ -n "$1" ] && printf '%s' "$1" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*$'
+  [ -n "$1" ] && printf '%s' "$1" | LC_ALL=C grep -E '^[A-Za-z0-9][A-Za-z0-9_-]*$' >/dev/null
 }
 valid_path() {
   local v=$1
@@ -27,7 +27,7 @@ valid_path() {
     ''|/*|[~]*|*\\*|*$'\n'*|*$'\r'*|*'//'*) return 1 ;;
   esac
   case "/$v/" in */./*|*/../*) return 1 ;; esac
-  printf '%s' "$v" | LC_ALL=C grep -Eq '^[A-Za-z0-9._/-]+$'
+  printf '%s' "$v" | LC_ALL=C grep -E '^[A-Za-z0-9._/-]+$' >/dev/null
 }
 docroot_auto() {
   local root=$1 candidate count=0 result=''
@@ -118,7 +118,7 @@ else
   framework=$(read_pantheon "$site" framework)
   id=$(read_pantheon "$site" id)
   valid_site "$framework" || die 'invalid Pantheon framework'
-  if [ "${#id}" -ne 36 ] || ! printf '%s' "$id" | LC_ALL=C grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+  if [ "${#id}" -ne 36 ] || ! printf '%s' "$id" | LC_ALL=C grep -E '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' >/dev/null; then
     die 'invalid Pantheon site UUID'
   fi
 fi

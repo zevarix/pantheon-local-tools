@@ -41,4 +41,9 @@ if bash "$VALIDATOR" "$BROKEN_HTML" "$CSS" >/dev/null 2>&1; then
   fail 'validator accepted decorative workflow numbers'
 fi
 
+grep -Fxq 'Sitemap: https://plt.zevarix.com/sitemap.xml' "$REPO_ROOT/packaging/debian/robots.txt" ||
+  fail 'robots.txt must reference the canonical sitemap'
+grep -Fq '<loc>https://plt.zevarix.com/</loc>' "$REPO_ROOT/packaging/debian/sitemap.xml" ||
+  fail 'sitemap must reference the canonical homepage'
+
 printf 'test-landing-page: PASS\n'

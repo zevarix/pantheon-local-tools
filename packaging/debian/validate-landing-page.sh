@@ -25,7 +25,8 @@ require_text() {
 
 require_text "$HTML_FILE" '<html lang="en">' 'HTML language declaration is missing'
 require_text "$HTML_FILE" '<meta name="viewport" content="width=device-width, initial-scale=1">' 'viewport metadata is missing'
-require_text "$HTML_FILE" '<link rel="canonical" href="https://zevarix.github.io/pantheon-local-tools/">' 'canonical URL is missing or changed'
+require_text "$HTML_FILE" '<link rel="canonical" href="https://plt.zevarix.com/">' 'canonical URL is missing or changed'
+require_text "$HTML_FILE" '<link rel="sitemap" type="application/xml" href="https://plt.zevarix.com/sitemap.xml">' 'sitemap link missing'
 require_text "$HTML_FILE" 'Pantheon work, locally.' 'product-page hero is missing'
 require_text "$HTML_FILE" 'install-apt.sh' 'one-command APT install is missing'
 require_text "$HTML_FILE" '<a href="https://www.pederklockmann.com/">Maintained by Peder Klockmann</a>' 'public maintainer attribution is missing'

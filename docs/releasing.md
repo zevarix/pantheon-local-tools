@@ -202,7 +202,7 @@ Use the checked-in harness and disposable-distro lifecycle in [`Disposable WSL2 
 The project website and signed hosted APT repository share this GitHub Pages origin:
 
 ```text
-https://zevarix.github.io/pantheon-local-tools/
+https://plt.zevarix.com/
 ```
 
 The root serves the browser-facing product page while APT consumes the signed repository files beneath the same origin.

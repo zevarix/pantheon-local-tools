@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/zevarix/pantheon-local-tools?display_name=tag)](https://github.com/zevarix/pantheon-local-tools/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/zevarix/pantheon-local-tools)](LICENSE)
 
-**[Project website](https://zevarix.github.io/pantheon-local-tools/)** · [Latest release](https://github.com/zevarix/pantheon-local-tools/releases/latest) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+**[Project website](https://plt.zevarix.com/)** · [Latest release](https://github.com/zevarix/pantheon-local-tools/releases/latest) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 Pantheon Local Tools is a free, open-source CLI for safer, repeatable Pantheon local-development workflows across **DDEV** and **Lando**.
 
@@ -528,7 +528,7 @@ Pantheon Local Tools ships through several equivalent distribution paths built f
 - downloadable architecture-independent `.deb` release artifacts; and
 - the [signed APT repository](docs/apt-repository.md) for Debian, Ubuntu, and WSL.
 
-The **[project website](https://zevarix.github.io/pantheon-local-tools/)** and signed APT repository intentionally share one GitHub Pages origin. Browser visitors get the product page at `/`; APT consumes the signed repository metadata and package indexes beneath that same origin.
+The **[project website](https://plt.zevarix.com/)** and signed APT repository intentionally share one GitHub Pages origin. Browser visitors get the product page at `/`; APT consumes the signed repository metadata and package indexes. Existing APT clients retain their legacy GitHub Pages URI through HTTPS redirects, with the same archive trust and package contents.
 
 Release artifacts and package metadata are tied to immutable tagged releases. See [`docs/releasing.md`](docs/releasing.md) for the maintainer procedure.
 

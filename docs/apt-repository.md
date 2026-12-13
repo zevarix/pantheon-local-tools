@@ -3,10 +3,15 @@
 Pantheon Local Tools publishes its project website and signed Debian/Ubuntu/WSL repository from the same GitHub Pages origin:
 
 ```text
-https://zevarix.github.io/pantheon-local-tools/
+https://plt.zevarix.com/
 ```
 
-The root URL is the browser-facing product page. APT clients consume signed metadata, package indexes, the public archive keyring, and package files beneath that same origin.
+The canonical root URL is the browser-facing product page. The existing
+APT URI `https://zevarix.github.io/pantheon-local-tools` remains the
+supported compatibility entry point via HTTPS redirects. Keep existing client
+source files and the archive keyring unchanged. The examples and bootstrap
+below retain that URI until the direct custom-domain installation path is
+qualified. APT clients consume signed metadata, package indexes, the public archive keyring, and package files beneath that same origin.
 
 The repository uses the `stable` suite and `main` component. Client trust is scoped to a dedicated keyring through APT's `Signed-By` mechanism; `apt-key` is not used. The package is architecture-independent (`Architecture: all`), so the client source explicitly requests only the published `binary-all` index instead of probing for host-specific indexes such as `binary-amd64`.
 

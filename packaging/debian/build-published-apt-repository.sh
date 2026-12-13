@@ -145,7 +145,13 @@ PANTHEON_LOCAL_APT_CURRENT_VERSION="$TARGET_VERSION" \
 
 cp "$REPO_ROOT/packaging/debian/apt-index.html" "$OUTPUT_DIR/index.html"
 cp "$REPO_ROOT/packaging/debian/apt-index.css" "$OUTPUT_DIR/apt-index.css"
-chmod 0644 "$OUTPUT_DIR/index.html" "$OUTPUT_DIR/apt-index.css"
+for discovery_file in robots.txt sitemap.xml; do
+  [ -s "$REPO_ROOT/packaging/debian/$discovery_file" ] ||
+    die "Pages discovery file is missing: $discovery_file"
+  cp "$REPO_ROOT/packaging/debian/$discovery_file" "$OUTPUT_DIR/$discovery_file"
+done
+chmod 0644 "$OUTPUT_DIR/index.html" "$OUTPUT_DIR/apt-index.css" \
+  "$OUTPUT_DIR/robots.txt" "$OUTPUT_DIR/sitemap.xml"
 
 [ -s "$OUTPUT_DIR/index.html" ] || die 'published index.html is empty'
 [ -s "$OUTPUT_DIR/apt-index.css" ] || die 'published landing-page stylesheet is empty'

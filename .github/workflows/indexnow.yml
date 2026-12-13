@@ -18,8 +18,8 @@ permissions:
 
 env:
   INDEXNOW_KEY: 9afcbbbd3f35a9d0829a54311c12ba52
-  INDEXNOW_KEY_LOCATION: https://zevarix.github.io/pantheon-local-tools/9afcbbbd3f35a9d0829a54311c12ba52.txt
-  INDEXNOW_URL: https://zevarix.github.io/pantheon-local-tools/
+  INDEXNOW_KEY_LOCATION: https://plt.zevarix.com/9afcbbbd3f35a9d0829a54311c12ba52.txt
+  INDEXNOW_URL: https://plt.zevarix.com/
 
 jobs:
   validate:

@@ -588,4 +588,8 @@ MIT license. See [`LICENSE`](LICENSE).
 
 ## Independence
 
-Pantheon Local Tools is an independent open-source project. It is not an official Pantheon Systems project, and Pantheon remains authoritative for its platform, Terminus, and published product documentation.
+Pantheon Local Tools is an independent open-source project maintained by
+[Peder Klockmann](https://www.pederklockmann.com/) as part of the
+[Zevarix Studios](https://zevarix.com/) project ecosystem. It is not an official
+Pantheon Systems project, and Pantheon remains authoritative for its platform,
+Terminus, and published product documentation.

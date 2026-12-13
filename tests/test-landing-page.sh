@@ -26,4 +26,14 @@ if bash "$VALIDATOR" "$BROKEN_HTML" "$CSS" >/dev/null 2>&1; then
   fail 'validator accepted a primary-nav target with no matching section id'
 fi
 
+sed '/href="https:\/\/www.pederklockmann.com\/"/d' "$HTML" > "$BROKEN_HTML"
+if bash "$VALIDATOR" "$BROKEN_HTML" "$CSS" >/dev/null 2>&1; then
+  fail 'validator accepted missing maintainer attribution'
+fi
+
+sed '/href="https:\/\/zevarix.com\/"/d' "$HTML" > "$BROKEN_HTML"
+if bash "$VALIDATOR" "$BROKEN_HTML" "$CSS" >/dev/null 2>&1; then
+  fail 'validator accepted missing studio attribution'
+fi
+
 printf 'test-landing-page: PASS\n'

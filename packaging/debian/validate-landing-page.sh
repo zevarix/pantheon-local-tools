@@ -28,6 +28,8 @@ require_text "$HTML_FILE" '<meta name="viewport" content="width=device-width, in
 require_text "$HTML_FILE" '<link rel="canonical" href="https://zevarix.github.io/pantheon-local-tools/">' 'canonical URL is missing or changed'
 require_text "$HTML_FILE" 'Pantheon work, locally.' 'product-page hero is missing'
 require_text "$HTML_FILE" 'install-apt.sh' 'one-command APT install is missing'
+require_text "$HTML_FILE" '<a href="https://www.pederklockmann.com/">Maintained by Peder Klockmann</a>' 'public maintainer attribution is missing'
+require_text "$HTML_FILE" '<a href="https://zevarix.com/">Zevarix Studios</a>' 'public studio attribution is missing'
 require_text "$HTML_FILE" 'dists/stable/InRelease' 'signed APT repository metadata link is missing'
 require_text "$HTML_FILE" 'pantheon-local-tools-archive-keyring.gpg' 'APT archive keyring link is missing'
 require_text "$HTML_FILE" 'id="faq"' 'FAQ section is missing'

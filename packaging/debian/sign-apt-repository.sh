@@ -34,7 +34,7 @@ KEYRING="$REPOSITORY_DIR/pantheon-local-tools-archive-keyring.gpg"
 [ -f "$RELEASE" ] || die "Release file not found: $RELEASE"
 
 printf '%s\n' "$SIGNING_KEY" |
-  grep -Eq '^[0-9A-Fa-f]{40}([0-9A-Fa-f]{24})?$' ||
+  grep -E '^[0-9A-Fa-f]{40}([0-9A-Fa-f]{24})?$' >/dev/null ||
   die 'signing key must be a full 40- or 64-hex fingerprint'
 
 gpg --batch --list-secret-keys "$SIGNING_KEY" >/dev/null 2>&1 ||

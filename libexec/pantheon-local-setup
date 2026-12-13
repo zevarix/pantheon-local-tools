@@ -72,7 +72,7 @@ require_command() {
 validate_environment() {
   local env=$1
   [ -n "$env" ] || die 'recorded Pantheon environment cannot be empty'
-  printf '%s\n' "$env" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*$' || \
+  printf '%s\n' "$env" | LC_ALL=C grep -E '^[A-Za-z0-9][A-Za-z0-9_-]*$' >/dev/null || \
     die "recorded Pantheon environment contains unsupported characters: $env"
 }
 

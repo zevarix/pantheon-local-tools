@@ -65,7 +65,7 @@ pre,
 .primary-nav,
 .hero-meta,
 .section-title,
-.feature-number,
+.feature-eyebrow,
 .provider-lines strong,
 .install-row > div span {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -731,12 +731,22 @@ code {
   border-bottom: 1px solid rgba(167, 183, 211, .18);
 }
 
-.feature-number {
-  margin-bottom: .75rem;
+.feature-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .95rem;
   color: var(--accent);
   font-size: .9rem;
   font-weight: 650;
   letter-spacing: .07em;
+}
+
+.feature-icon {
+  display: block;
+  width: clamp(2.25rem, 3vw, 2.75rem);
+  height: auto;
+  flex: 0 0 auto;
 }
 
 .feature-copy h3 {
@@ -748,7 +758,7 @@ code {
   letter-spacing: -.035em;
 }
 
-.feature-copy p:not(.feature-number) {
+.feature-copy p:not(.feature-eyebrow) {
   max-width: 43rem;
   color: var(--muted);
 }

@@ -48,7 +48,7 @@ pantheon_local_profile_config_path() {
 validate_tag() {
   local tag=$1
   [ -n "$tag" ] || die 'Pantheon Tag cannot be empty'
-  printf '%s\n' "$tag" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9._ -]*$' || \
+  printf '%s\n' "$tag" | LC_ALL=C grep -E '^[A-Za-z0-9][A-Za-z0-9._ -]*$' >/dev/null || \
     die 'Pantheon Tag may contain letters, numbers, spaces, dot, underscore, and hyphen'
 }
 

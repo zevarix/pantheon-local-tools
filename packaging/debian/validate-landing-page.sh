@@ -28,6 +28,8 @@ require_text "$HTML_FILE" '<meta name="viewport" content="width=device-width, in
 require_text "$HTML_FILE" '<link rel="canonical" href="https://zevarix.github.io/pantheon-local-tools/">' 'canonical URL is missing or changed'
 require_text "$HTML_FILE" 'Pantheon work, locally.' 'product-page hero is missing'
 require_text "$HTML_FILE" 'install-apt.sh' 'one-command APT install is missing'
+require_text "$HTML_FILE" '<a href="https://www.pederklockmann.com/">Maintained by Peder Klockmann</a>' 'public maintainer attribution is missing'
+require_text "$HTML_FILE" '<a href="https://zevarix.com/">Zevarix Studios</a>' 'public studio attribution is missing'
 require_text "$HTML_FILE" 'dists/stable/InRelease' 'signed APT repository metadata link is missing'
 require_text "$HTML_FILE" 'pantheon-local-tools-archive-keyring.gpg' 'APT archive keyring link is missing'
 require_text "$HTML_FILE" 'id="faq"' 'FAQ section is missing'
@@ -43,6 +45,15 @@ require_text "$HTML_FILE" 'DDEV' 'DDEV support wording is missing'
 require_text "$HTML_FILE" 'Lando' 'Lando support wording is missing'
 require_text "$HTML_FILE" 'class="terminal-motion-toggle"' 'hero motion pause/play control is missing'
 require_text "$HTML_FILE" 'aria-label="Pause hero animation"' 'hero motion control accessible label is missing'
+
+if grep -Fq 'class="feature-number"' "$HTML_FILE"; then
+  die 'decorative workflow numbers must be replaced by icons'
+fi
+for label in DOCTOR CHECKOUT ESTATE MULTIDEV PULL STATUS; do
+  require_text "$HTML_FILE" "</svg><span>$label</span></p>" "workflow icon or label is missing: $label"
+done
+require_text "$CSS_FILE" '.feature-icon {' 'workflow icon sizing is missing'
+
 require_text "$HTML_FILE" "hero.classList.toggle('hero--motion-paused')" 'hero motion toggle behavior is missing'
 
 nav_block=$(sed -n '/<nav class="primary-nav"/,/<\/nav>/p' "$HTML_FILE")

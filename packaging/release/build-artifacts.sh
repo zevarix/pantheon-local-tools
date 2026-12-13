@@ -28,7 +28,7 @@ VERSION_FILE="$REPO_ROOT/VERSION"
 [ -f "$VERSION_FILE" ] || fail "VERSION not found: $VERSION_FILE"
 VERSION=$(cat "$VERSION_FILE")
 [ -n "$VERSION" ] || fail 'VERSION cannot be empty'
-printf '%s\n' "$VERSION" | LC_ALL=C grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$' || \
+printf '%s\n' "$VERSION" | LC_ALL=C grep -E '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$' >/dev/null || \
   fail "VERSION is not a supported SemVer-like value: $VERSION"
 
 require_command git

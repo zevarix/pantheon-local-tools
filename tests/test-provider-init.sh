@@ -68,7 +68,7 @@ if [ ! -f "$TMP/ddev/.ddev/config.yaml" ] || [ ! -f "$TMP/ddev/.ddev/providers/p
   fail 'DDEV generated incomplete config'
 fi
 grep -F 'ddev|config --auto --project-type=drupal11 --docroot=web --project-name=example-site' "$MOCK_LOG" >/dev/null || fail 'DDEV command incorrect'
-if find "$TMP/ddev" -maxdepth 1 -name '.plt-provider-init.*' -print -quit | grep -q .; then fail 'successful DDEV config retained staging/global registry'; fi
+if find "$TMP/ddev" -maxdepth 1 -name '.plt-provider-init.*' -print -quit | grep . >/dev/null; then fail 'successful DDEV config retained staging/global registry'; fi
 if (cd "$TMP/ddev" && bash "$CLI" provider init --provider ddev) >/dev/null 2>&1; then fail 'DDEV overwrite permitted'; fi
 preview=$(cd "$TMP/lando" && bash "$CLI" provider init --provider lando --dry-run)
 contains "$preview" 'framework: drupal8'
@@ -89,7 +89,7 @@ if (cd "$TMP/collision" && bash "$CLI" provider init --provider ddev) >/dev/null
 export MOCK_DDEV_FAIL=true
 if (cd "$TMP/fail" && bash "$CLI" provider init --provider ddev) >/dev/null 2>&1; then fail 'failed DDEV generation reported success'; fi
 [ ! -e "$TMP/fail/.ddev" ] || fail 'partial DDEV config installed'
-if find "$TMP/fail" -maxdepth 1 -name '.plt-provider-init.*' | grep -q .; then fail 'staging not removed'; fi
+if find "$TMP/fail" -maxdepth 1 -name '.plt-provider-init.*' | grep . >/dev/null; then fail 'staging not removed'; fi
 unset MOCK_DDEV_FAIL
 export MOCK_SITE_ID=bad-id
 if (cd "$TMP/bad-id" && bash "$CLI" provider init --provider lando) >/dev/null 2>&1; then fail 'invalid site ID accepted'; fi

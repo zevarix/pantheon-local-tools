@@ -95,7 +95,7 @@ while IFS= read -r tag; do
   case "$expected_sha" in
     *$'\n'*|*$'\r'*) die "release $tag has duplicate checksum entries for $deb_name" ;;
   esac
-  printf '%s\n' "$expected_sha" | grep -Eq '^[0-9a-fA-F]{64}$' ||
+  grep -Eq '^[0-9a-fA-F]{64}$' <<< "$expected_sha" ||
     die "release $tag has an invalid checksum for $deb_name"
 
   actual_sha=$(sha256sum "$deb_file" | awk '{print $1}')

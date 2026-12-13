@@ -34,7 +34,7 @@ cleanup() {
         HOMEBREW_NO_AUTO_UPDATE=1 brew untap "$CORE_TAP" >/dev/null 2>&1 || true
       fi
       if [ "$BREW_DEVELOPER_WAS_ENABLED" -eq 0 ] && \
-        brew developer 2>/dev/null | grep -qi 'enabled'; then
+        brew developer 2>/dev/null | grep -i 'enabled' >/dev/null; then
         HOMEBREW_NO_AUTO_UPDATE=1 brew developer off >/dev/null 2>&1 || true
       fi
     fi
@@ -51,7 +51,7 @@ if ! command -v brew >/dev/null 2>&1; then
   exit 0
 fi
 
-if brew developer 2>/dev/null | grep -qi 'enabled'; then
+if brew developer 2>/dev/null | grep -i 'enabled' >/dev/null; then
   BREW_DEVELOPER_WAS_ENABLED=1
 fi
 if brew tap | grep -Fx "$CORE_TAP" >/dev/null 2>&1; then

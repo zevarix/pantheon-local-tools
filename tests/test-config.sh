@@ -187,7 +187,7 @@ assert_contains "$output" 'provider=lando'
 assert_contains "$output" 'doctor-layout=auto'
 assert_contains "$output" 'tag.Client Sites.v2=clients/main'
 assert_contains "$output" 'route.preference=Other Sites>General Sites'
-if printf '%s\n' "$output" | grep -q 'site-prefix'; then fail 'removed site-prefix setting is still exposed'; fi
+if printf '%s\n' "$output" | grep 'site-prefix' >/dev/null; then fail 'removed site-prefix setting is still exposed'; fi
 
 bash "$CLI" config unset provider
 assert_eq "$(bash "$CLI" config get provider)" 'auto'

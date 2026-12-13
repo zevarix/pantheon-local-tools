@@ -24,6 +24,11 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Contain the decorative hero motif without changing terminal scrolling. */
+main {
+  overflow-x: clip;
+}
+
 body {
   min-height: 100vh;
   margin: 0;

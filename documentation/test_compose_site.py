@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 import compose_site as site
 
 
@@ -171,6 +173,47 @@ class ArchiveTests(unittest.TestCase):
                        "https://example.invalid/index.html", site.ORIGIN + "/other"):
             with self.assertRaisesRegex(ValueError, "Unexpected public archive redirect"):
                 handler.redirect_request(request, None, 302, "", {}, target)
+
+
+class PublisherGateTests(unittest.TestCase):
+    def test_optional_job_skips_cannot_suppress_qualified_deployment(self):
+        path = site.SOURCE_ROOT / ".github/workflows/publish-apt-repository.yml"
+        workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+        jobs = workflow["jobs"]
+        # A status function replaces the implicit transitive success() gate.
+        # A successful composition remains the required prerequisite.
+        self.assertEqual(jobs["deploy"]["needs"], "compose")
+        self.assertEqual(jobs["deploy"]["if"],
+                         "!cancelled() && github.event_name != 'pull_request' && "
+                         "needs.compose.result == 'success'")
+        self.assertEqual(jobs["publication-result"]["needs"], ["compose", "deploy"])
+        self.assertEqual(jobs["publication-result"]["if"],
+                         "!cancelled() && needs.compose.result == 'success'")
+
+    def test_outcome_assertion_fails_on_silent_production_skip(self):
+        import os
+        import subprocess
+
+        path = site.SOURCE_ROOT / ".github/workflows/publish-apt-repository.yml"
+        workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+        step = workflow["jobs"]["publication-result"]["steps"][0]
+        for event, actual, expected in (
+            ("pull_request", "skipped", True),
+            ("pull_request", "success", False),
+            ("workflow_dispatch", "success", True),
+            ("workflow_dispatch", "skipped", False),
+            ("workflow_dispatch", "failure", False),
+            ("workflow_dispatch", "cancelled", False),
+            ("release", "success", True),
+            ("push", "skipped", False),
+        ):
+            with self.subTest(event=event, actual=actual):
+                result = subprocess.run(
+                    ["bash", "-c", step["run"]],
+                    env=dict(os.environ, EVENT_NAME=event, DEPLOY_RESULT=actual),
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode == 0, expected)
 
 
 if __name__ == "__main__":

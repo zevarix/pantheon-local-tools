@@ -121,12 +121,12 @@ result and destination:
 plt checkout example-site.dev --format json
 ~~~
 
-A successful new clone reports action `CLONED` in `results` and returns exit code **10**
-(success with changes), not 0. A current checkout returns 0. Run the
-steps separately rather than chaining checkout and setup with `&&`
-or treating every nonzero exit as a failure. See the
-[checkout exit categories](checkout.md#structured-output-and-exit-categories)
-for blocked and failed operations.
+A successful new clone reports `CLONED` in `results` and returns **10**
+(success with changes). A current checkout returns 0. Run the steps
+separately because `&&` stops on 10. If you are scripting the checkout,
+see [how to handle a successful change in Bash](cli-reference.md#handle-a-successful-change-in-bash).
+For blocked or failed operations, check the
+[checkout exit categories](checkout.md#structured-output-and-exit-categories).
 
 At this point you have Git code and recorded PLT checkout identity, not
 a running Drupal site.

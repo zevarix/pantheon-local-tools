@@ -430,8 +430,8 @@ distinct.
 Use `plt doctor --format json` for prompt-free diagnosis or
 `plt status --format json` for local checkout inspection. Both commands
 can contain private environment or path information. If you choose to
-save an operation record, use a new filename; PLT does not overwrite
-existing record files.
+save an [operation record](cli-reference.md#json-and-records), choose
+a new file outside the checkout to keep the Git working tree clean.
 
 Before sharing logs or a record, remove tokens, login URLs, private
 repository URLs, personal paths, site names and organization details.

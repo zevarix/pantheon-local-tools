@@ -8,7 +8,9 @@ Pantheon Local Tools (PLT) is a provider-neutral CLI for repeatable Pantheon loc
 
 **[Your first local Drupal site](first-site.md)** takes you from installation and a checkout preview to a running local site. It explains what each step does, what to verify, and how to recover safely.
 
-Already know what you need? Choose a task:
+Use the [CLI quick reference](cli-reference.md) to look up a command,
+[JSON fields and records](cli-reference.md#json-and-records) or
+[exit codes](cli-reference.md#exit-codes).
 
 | I want to… | Read |
 | --- | --- |
@@ -30,7 +32,7 @@ Start with [How PLT fits into your development workflow](how-plt-works.md) for i
 
 [Provider architecture](local-provider-architecture.md) explains the responsibilities of Terminus, Git, and your local provider. [Interaction and consent](interaction.md) describes read-only diagnostics and explicit mutation. [Workflow architecture](workflows.md) explains built-in workflow state and the current extension boundaries.
 
-For exact commands and supported behavior, use [compatibility and command surface](compatibility.md), `plt help` or `plt help COMMAND`. [Structured output](structured-output.md) covers machine-readable results and exit categories.
+For the complete release contracts, see [compatibility](compatibility.md) and [structured output](structured-output.md). Use `plt help COMMAND` for your installed version.
 
 ## About this documentation
 

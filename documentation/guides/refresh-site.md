@@ -203,12 +203,11 @@ selected group:
 plt checkout sync --tag 'Example Group'
 ~~~
 
-This is sequential and not an all-or-nothing transaction. A blocked site
-does not roll back successful updates to other sites. Read the individual
-results, resolve problems, and inspect again rather than force a whole-estate
-retry. The [checkout reference](checkout.md) explains aggregate exit categories
-and structured records. See [configuration and Tag routing](configuration.md)
-for how destination selection works.
+PLT processes sites in sequence. A blocked site can leave other sites
+successfully updated. Check the [aggregate exit code](cli-reference.md#exit-codes)
+and each site's result, then resolve problems and preview again. See the
+[checkout reference](checkout.md) for rerun behavior and [Tag routing](configuration.md)
+for how PLT chooses destinations.
 
 For the detailed data-source and provider contracts, consult
 [Data pulls](pull.md), [Local status](status.md), and

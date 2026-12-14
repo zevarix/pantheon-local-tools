@@ -10,6 +10,7 @@ on:
       - 'documentation/**'
       - '.github/workflows/validate-docs.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

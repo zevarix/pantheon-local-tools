@@ -4,6 +4,7 @@ import argparse
 import hashlib
 from html.parser import HTMLParser
 import json
+import re
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
@@ -37,6 +38,34 @@ def source_pages(nav):
         yield nav
     else:
         raise ValueError("Invalid documentation navigation entry")
+
+
+def load_guides(source, pages, released_names):
+    # Guides may explain a released CLI without changing the release tag.
+    # Each guide must be explicitly named and re-reviewed when the pin moves.
+    declared = source.get("guides", {})
+    if not isinstance(declared, dict):
+        raise ValueError("Invalid release-reviewed guide mapping")
+    directory = DOCS / "guides"
+    if directory.is_symlink():
+        raise ValueError("Unsafe guide directory")
+    if directory.exists() and not directory.is_dir():
+        raise ValueError("Invalid guide directory")
+    actual = {path.name for path in directory.iterdir()} if directory.is_dir() else set()
+    if actual != set(declared):
+        raise ValueError("Guide directory differs from declared release-reviewed guides")
+    documents = {}
+    for name, reviewed_commit in declared.items():
+        if (not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md", name)
+                or name == "index.md" or name in released_names or name not in pages):
+            raise ValueError("Guide must have a unique declared navigation path: " + name)
+        if reviewed_commit != source["commit"]:
+            raise ValueError("Guide must be reviewed against the pinned release: " + name)
+        path = directory / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Unsafe guide file: " + name)
+        documents[name] = path.read_bytes()
+    return documents
 
 
 def sha256(data):
@@ -153,9 +182,11 @@ def build(output):
     if output == ROOT or ROOT in output.parents:
         raise ValueError("Choose a new documentation output directory outside the checkout")
     # Read and validate all required release documents before creating outputs.
-    documents = {"index.md": (DOCS / "index.md").read_bytes()}
+    released_names = set(git("ls-tree", "--name-only", commit + ":docs").decode().splitlines())
+    guides = load_guides(source, pages, released_names)
+    documents = {"index.md": (DOCS / "index.md").read_bytes(), **guides}
     for name in pages:
-        if name == "index.md":
+        if name in documents:
             continue
         path = PurePosixPath(name)
         if path.name != name or path.suffix != ".md":

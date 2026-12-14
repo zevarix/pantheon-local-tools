@@ -38,6 +38,70 @@ class ThemeExportTests(unittest.TestCase):
                     build_docs.verify_theme()
 
 
+class GuideSourceTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.directory = self.root / "guides"
+        self.directory.mkdir()
+        self.name = "first-site.md"
+        self.commit = "a" * 40
+        self.source = {"commit": self.commit, "guides": {self.name: self.commit}}
+        self.pages = ["index.md", self.name, "checkout.md"]
+        self.released = {"checkout.md"}
+        (self.directory / self.name).write_text("# Guide\n", encoding="utf-8")
+        mocked = patch.object(build_docs, "DOCS", self.root)
+        mocked.start()
+        self.addCleanup(mocked.stop)
+
+    def load(self):
+        return build_docs.load_guides(self.source, self.pages, self.released)
+
+    def test_declared_guide_is_read_without_overriding_released_reference(self):
+        self.assertEqual(self.load(), {self.name: b"# Guide\n"})
+
+    def test_release_pin_change_requires_guide_review(self):
+        self.source["commit"] = "b" * 40
+        with self.assertRaisesRegex(ValueError, "reviewed against the pinned release"):
+            self.load()
+
+    def test_undeclared_or_missing_guide_rejected(self):
+        extra = self.directory / "extra.md"
+        extra.write_text("# Extra\n")
+        with self.assertRaisesRegex(ValueError, "differs from declared"):
+            self.load()
+        extra.unlink()
+        (self.directory / self.name).unlink()
+        with self.assertRaisesRegex(ValueError, "differs from declared"):
+            self.load()
+
+    def test_guide_cannot_shadow_reference_or_be_hidden_from_navigation(self):
+        self.released.add(self.name)
+        with self.assertRaisesRegex(ValueError, "unique declared navigation"):
+            self.load()
+        self.released.remove(self.name)
+        self.pages.remove(self.name)
+        with self.assertRaisesRegex(ValueError, "unique declared navigation"):
+            self.load()
+
+    def test_unsafe_name_and_symbolic_link_rejected(self):
+        guide = self.directory / self.name
+        guide.unlink()
+        target = self.root / "outside.md"
+        target.write_text("# Outside\n")
+        guide.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "Unsafe guide file"):
+            self.load()
+        guide.unlink()
+        invalid = "Unexpected Name.md"
+        (self.directory / invalid).write_text("# Bad name\n")
+        self.source["guides"] = {invalid: self.commit}
+        self.pages.append(invalid)
+        with self.assertRaisesRegex(ValueError, "unique declared navigation"):
+            self.load()
+
+
 class SiteValidationTests(unittest.TestCase):
     def test_broken_anchor_and_sitemap_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

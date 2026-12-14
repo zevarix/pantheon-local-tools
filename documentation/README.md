@@ -4,6 +4,12 @@ This directory owns the isolated Zensical documentation build, not the CLI,
 product landing page or APT publication workflow. The canonical content is the
 released repository Markdown. `source.json` pins the stable release and commit.
 An explicit update to this pin is required when promoting another release.
+Task-oriented editorial guides live under `guides/`; the `guides` mapping
+in `source.json` explicitly binds every guide to the release commit it was
+reviewed against. A version update requires re-reviewing each guide and
+updating its pin. The builder rejects undeclared guides, missing navigation,
+unsafe paths and attempts to shadow released reference pages. The released
+Markdown remains intact. `index.md` is the site introduction and task index.
 
 ## Build and inspect
 

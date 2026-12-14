@@ -57,9 +57,49 @@ Set TEST_BROWSER to one engine if needed.
 
 ## Publication boundary
 
-The documentation validation workflow builds a review artifact only. No Pages
-permissions, signing secrets, automatic publication, APT files or product-home
-changes are involved. A later approved integration must compose the verified
-docs subtree into the existing single Pages artifact, preserve signed APT
-metadata/packages/key bytes and compatibility URLs, avoid reserved-path
-collisions and integrate sitemaps. Do not create a competing Pages deployment.
+The documentation validator is read-only. It builds a pinned review artifact
+and exercises all three browser engines. The single existing
+`Publish APT Repository` workflow can call this validator, then compose the
+qualified documentation artifact under `/docs/` in a separate non-signing job.
+Only its existing deploy job receives Pages permissions. Pull requests can
+only create review artifacts; they never deploy.
+
+After review and explicit activation, the publisher's manual dispatch on
+`main` supports two modes:
+
+- `apt-and-docs` retains the existing verified stable-release package build
+  and signing path. The documentation can lag the package version, but must
+  be pinned to a stable release and clearly display that version; it may not
+  describe a newer release than the package target.
+- `docs-only` requires the requested package and pinned docs version to equal
+  the current latest stable release. It reconstructs the established public
+  APT layout from both the canonical and legacy HTTPS URLs, checks the
+  documented archive primary fingerprint, both signatures and their identical
+  signed Release bytes, SHA-256/SHA-512 indexes and every package digest.
+  It also checks the product files against the reviewed source. This mode
+  does not enter the signing job and does not depend on old CI artifacts.
+
+The composer rejects unexpected archive files, collisions, unsafe paths,
+wrong release labels and unrecognized sitemap routes. It preserves the
+landing page, CSS, robots, IndexNow file, keyring and every signed byte;
+only the root sitemap is regenerated with the existing homepage and new
+docs routes. It accepts a prior combined sitemap but only replaces the
+`/docs/` namespace. Immediately before Pages packaging, docs-only mode
+rechecks the live signed inputs against the snapshot and confirms that main
+and the latest stable tag have not advanced. All publications share the
+existing serialized publisher concurrency group.
+
+Local review of actual public inputs (new directories only):
+
+    python3 -B documentation/compose_site.py snapshot-public /tmp/plt-public-input --version 0.2.5
+    python3 -B documentation/compose_site.py compose /tmp/plt-public-input /tmp/plt-docs-preview/site /tmp/plt-combined-review --version 0.2.5 --docs-version 0.2.5
+    python3 -B documentation/compose_site.py recheck-public /tmp/plt-public-input --version 0.2.5
+
+The known layout is deliberately narrow; an unexpected publisher layout or
+unpublished product-file change requires review instead of guessing.
+The docs-only path never replaces the product homepage; navigation changes
+must be separately reviewed. Preserve the last verified complete artifact
+before a cutover. If a rollback is needed, recover the reviewed complete
+site through the same publisher with explicit authorization, not a second
+Pages deployer or a key change. Rolling back packages is a separate decision.
+Native macOS/iOS Safari acceptance remains distinct from Playwright WebKit.

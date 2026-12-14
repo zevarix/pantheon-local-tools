@@ -31,6 +31,8 @@ VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 PACKAGE_PREFIX = "pool/main/p/pantheon-local-tools/pantheon-local-tools_"
 MAX_BYTES = 32 * 1024 * 1024
 SOURCE_ROOT = Path(__file__).resolve().parent.parent
+README_LINK = b'<a class="button button--quiet" href="https://github.com/zevarix/pantheon-local-tools/blob/main/README.md">Read the docs</a>'
+DOCS_LINK = b'<a class="button button--quiet" href="https://plt.zevarix.com/docs/">Read the docs</a>'
 
 
 def version_key(version):
@@ -200,17 +202,32 @@ def sitemap(path, docs_only=False):
     return urls
 
 
-def compose(archive, docs, output, version, docs_version, fingerprint=PUBLIC_FINGERPRINT):
-    if archive.is_symlink() or docs.is_symlink():
+def homepage(data, docs_enabled):
+    """Only change the single reviewed documentation CTA; preserve all other bytes."""
+    if data.count(README_LINK) + data.count(DOCS_LINK) != 1:
+        raise ValueError("Expected one recognized homepage documentation link")
+    return data.replace(README_LINK, DOCS_LINK) if docs_enabled else data.replace(DOCS_LINK, README_LINK)
+
+
+def prepare_archive(archive, output, version, fingerprint=PUBLIC_FINGERPRINT, docs=None):
+    if archive.is_symlink() or (docs is not None and docs.is_symlink()):
         raise ValueError("Unsafe artifact root")
-    output = new_output(output, archive, docs)
-    archive, docs = archive.resolve(strict=True), docs.resolve(strict=True)
-    if version_key(docs_version) > version_key(version):
-        raise ValueError("Documentation cannot describe a newer release")
+    inputs = (archive,) if docs is None else (archive, docs)
+    output = new_output(output, *inputs)
+    archive = archive.resolve(strict=True)
     if any(path.name.casefold() == "docs" for path in archive.iterdir()):
         raise ValueError("Reserved /docs/ path already present")
-    before, docs_files = inventory(archive), inventory(docs)
+    before = inventory(archive)
     verify_archive(archive, version, fingerprint)
+    return archive, output, before
+
+
+def compose(archive, docs, output, version, docs_version, fingerprint=PUBLIC_FINGERPRINT):
+    if version_key(docs_version) > version_key(version):
+        raise ValueError("Documentation cannot describe a newer release")
+    archive, output, before = prepare_archive(archive, output, version, fingerprint, docs)
+    docs = docs.resolve(strict=True)
+    docs_files = inventory(docs)
     old_urls = sitemap(archive / "sitemap.xml")
     doc_urls = sitemap(docs / "sitemap.xml", docs_only=True)
     expected = {ORIGIN + "/docs/" + name.removesuffix("index.html")
@@ -219,10 +236,12 @@ def compose(archive, docs, output, version, docs_version, fingerprint=PUBLIC_FIN
         raise ValueError("Incomplete documentation sitemap")
     if f"Stable release v{docs_version}." not in (docs / "index.html").read_text(encoding="utf-8"):
         raise ValueError("Documentation release label differs from pin")
+    linked_homepage = homepage((archive / "index.html").read_bytes(), True)
     # The existing root sitemap may already include a prior docs subtree.
     # Replace only that known namespace; never discard other product routes.
     shutil.copytree(archive, output)
     shutil.copytree(docs, output / "docs")
+    (output / "index.html").write_bytes(linked_homepage)
     ET.register_namespace("", NS[1:-1])
     merged = ET.Element(NS + "urlset")
     merged.append(old_urls[ORIGIN + "/"])
@@ -231,14 +250,36 @@ def compose(archive, docs, output, version, docs_version, fingerprint=PUBLIC_FIN
     ET.ElementTree(merged).write(output / "sitemap.xml", encoding="utf-8", xml_declaration=True)
     after = inventory(output)
     if (set(after) != set(before) | {"docs/" + p for p in docs_files}
-            or any(after[p] != sha for p, sha in before.items() if p != "sitemap.xml")
+            or any(after[p] != sha for p, sha in before.items() if p not in {"index.html", "sitemap.xml"})
+            or (output / "index.html").read_bytes() != linked_homepage
             or any(after["docs/" + p] != sha for p, sha in docs_files.items())
             or inventory(archive) != before or inventory(docs) != docs_files):
         raise ValueError("Composition changed protected input bytes")
     if set(sitemap(output / "sitemap.xml")) != {ORIGIN + "/"} | set(doc_urls):
         raise ValueError("Combined sitemap mismatch")
-    print(f"Verified {len(before)-1} unchanged archive files, {len(docs_files)} docs files, "
-          f"{len(doc_urls)+1} canonical URLs; only root sitemap replaced")
+    print(f"Verified {len(before)-2} unchanged archive files, {len(docs_files)} docs files, "
+          f"{len(doc_urls)+1} canonical URLs; only homepage docs link and root sitemap updated")
+
+
+def restore_apt_only(archive, output, version):
+    """Prepare a separate APT-only recovery artifact from the current signed bytes."""
+    archive, output, before = prepare_archive(archive, output, version)
+    restored_home = homepage((archive / "index.html").read_bytes(), False)
+    source_map = SOURCE_ROOT / "packaging/debian/sitemap.xml"
+    if set(sitemap(source_map)) != {ORIGIN + "/"}:
+        raise ValueError("Unreviewed APT-only recovery source")
+    sitemap(archive / "sitemap.xml")
+    shutil.copytree(archive, output)
+    (output / "index.html").write_bytes(restored_home)
+    shutil.copyfile(source_map, output / "sitemap.xml")
+    after = inventory(output)
+    if (set(after) != set(before)
+            or any(after[p] != sha for p, sha in before.items() if p not in {"index.html", "sitemap.xml"})
+            or (output / "index.html").read_bytes() != restored_home
+            or (output / "sitemap.xml").read_bytes() != source_map.read_bytes()
+            or inventory(archive) != before):
+        raise ValueError("Recovery changed protected input bytes")
+    print(f"Prepared APT-only recovery: {len(before)-2} unchanged archive files; no docs subtree")
 
 
 class PublicRedirect(HTTPRedirectHandler):
@@ -293,7 +334,11 @@ def snapshot_public(output, version, review_only=False):
     if not review_only:
         for name in sorted(ROOT_FILES - {"sitemap.xml"}):
             source = "apt-index.html" if name == "index.html" else name
-            if (SOURCE_ROOT / "packaging/debian" / source).read_bytes() != (output / name).read_bytes():
+            reviewed = (SOURCE_ROOT / "packaging/debian" / source).read_bytes()
+            actual = (output / name).read_bytes()
+            # Both reviewed homepage variants are allowed; no other product edits.
+            allowed = (reviewed, homepage(reviewed, True)) if name == "index.html" else (reviewed,)
+            if actual not in allowed:
                 raise ValueError("Live product files differ from reviewed source: " + name)
     for name in (KEY, RELEASE, INRELEASE, SIGNATURE):
         if (output / name).read_bytes() != fetch_public(name):
@@ -317,6 +362,10 @@ def main():
     live.add_argument("--version", required=True)
     live.add_argument("--review-only", action="store_true",
                       help="PR-only preview of existing live root files even if the PR changes them")
+    rollback = sub.add_parser("restore-apt-only")
+    rollback.add_argument("archive", type=Path)
+    rollback.add_argument("output", type=Path)
+    rollback.add_argument("--version", required=True)
     recheck = sub.add_parser("recheck-public")
     recheck.add_argument("snapshot", type=Path)
     recheck.add_argument("--version", required=True)
@@ -325,6 +374,8 @@ def main():
         compose(args.archive, args.docs, args.output, args.version, args.docs_version, args.fingerprint)
     elif args.command == "snapshot-public":
         snapshot_public(args.output, args.version, args.review_only)
+    elif args.command == "restore-apt-only":
+        restore_apt_only(args.archive, args.output, args.version)
     else:
         with tempfile.TemporaryDirectory(prefix="plt-public-recheck-") as directory:
             candidate = Path(directory) / "archive"

@@ -18,6 +18,7 @@ class CompositionTests(unittest.TestCase):
         self.docs.mkdir()
         for name in site.ROOT_FILES:
             (self.apt / name).write_text("existing " + name)
+        (self.apt / "index.html").write_bytes(b"<main>" + site.README_LINK + b"</main>")
         self.write_map(self.apt, [site.ORIGIN + "/"])
         (self.docs / "index.html").write_text("<p>Stable release v0.2.5.</p>")
         (self.docs / "doctor").mkdir()
@@ -40,26 +41,56 @@ class CompositionTests(unittest.TestCase):
         site.compose(self.apt, self.docs, self.root / output, version, docs_version)
         return self.root / output
 
-    def test_only_root_sitemap_changes_and_repeated_composition_matches(self):
+    def test_only_homepage_link_and_sitemap_change_and_composition_repeats(self):
         before, docs_before = site.inventory(self.apt), site.inventory(self.docs)
         out = self.compose()
         actual = site.inventory(out)
         self.assertEqual(set(actual), set(before) | {"docs/" + path for path in docs_before})
         for path, value in before.items():
-            if path != "sitemap.xml":
+            if path not in {"index.html", "sitemap.xml"}:
                 self.assertEqual(actual[path], value)
         for path, value in docs_before.items():
             self.assertEqual(actual["docs/" + path], value)
         self.assertEqual(set(site.sitemap(out / "sitemap.xml")),
                          {site.ORIGIN + "/", site.ORIGIN + "/docs/", site.ORIGIN + "/docs/doctor/"})
+        self.assertEqual((out / "index.html").read_bytes(), b"<main>" + site.DOCS_LINK + b"</main>")
         self.assertEqual(before, site.inventory(self.apt))
         self.assertEqual(docs_before, site.inventory(self.docs))
         self.assertEqual(actual, site.inventory(self.compose("repeat")))
 
-    def test_existing_documentation_routes_are_replaced(self):
+    def test_existing_documentation_routes_and_link_are_replaced(self):
         self.write_map(self.apt, [site.ORIGIN + "/", site.ORIGIN + "/docs/old/"])
+        (self.apt / "index.html").write_bytes(b"<main>" + site.DOCS_LINK + b"</main>")
         out = self.compose()
         self.assertNotIn(site.ORIGIN + "/docs/old/", site.sitemap(out / "sitemap.xml"))
+        self.assertEqual((out / "index.html").read_bytes(), (self.apt / "index.html").read_bytes())
+
+    def test_homepage_link_must_be_unambiguous(self):
+        for data in (b"<main>No recognized link</main>", site.README_LINK * 2,
+                     site.DOCS_LINK * 2, site.README_LINK + site.DOCS_LINK):
+            with self.subTest(data=data):
+                (self.apt / "index.html").write_bytes(data)
+                with self.assertRaisesRegex(ValueError, "recognized homepage"):
+                    self.compose()
+                self.assertFalse((self.root / "output").exists())
+
+    def test_rollback_restores_original_link_and_keeps_other_bytes(self):
+        self.write_map(self.apt, [site.ORIGIN + "/", site.ORIGIN + "/docs/old/"])
+        (self.apt / "index.html").write_bytes(b"<main>" + site.DOCS_LINK + b"</main>")
+        before = site.inventory(self.apt)
+        out = self.root / "rollback"
+        site.restore_apt_only(self.apt, out, "0.2.5")
+        after = site.inventory(out)
+        self.assertEqual(set(before), set(after))
+        for name in before:
+            if name not in {"index.html", "sitemap.xml"}:
+                self.assertEqual(before[name], after[name])
+        self.assertEqual((out / "index.html").read_bytes(), b"<main>" + site.README_LINK + b"</main>")
+        self.assertEqual(set(site.sitemap(out / "sitemap.xml")), {site.ORIGIN + "/"})
+        self.assertFalse((out / "docs").exists())
+        self.assertEqual(site.inventory(self.apt), before)
+        with self.assertRaisesRegex(ValueError, "new output"):
+            site.restore_apt_only(self.apt, out, "0.2.5")
 
     def test_reserved_path_and_existing_output_rejected(self):
         (self.apt / "DOCS").mkdir()

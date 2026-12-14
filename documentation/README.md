@@ -26,9 +26,9 @@ install PLT. Preview the built site at a local `/docs/` mount.
 
 ## Appearance
 
-The Zensical export in `theme/` is from Zevarix Themes' merged platform-adapter
-implementation, pinned in its manifest. Arcade Midnight is a provisional
-navy/cyan palette for review, not a permanent branding decision. Keep the
+The Zensical export in `theme/` uses the approved Command Blue palette from
+Zevarix Themes v2.0.0, pinned to its exact release commit in the manifest.
+Command Blue preserves PLT's navy/cyan identity in both appearances. Keep the
 original license, collection credits and manifest. Replace the complete export
 as a unit when approving a different palette or adapter revision. The upstream optional Zensical bridge uses
 the shared two-state sliding Light/Dark control and the platform's own

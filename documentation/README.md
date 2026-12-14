@@ -37,6 +37,28 @@ system-preference defaults and all three stylesheets plus the bridge script;
 the builder merges these into the host configuration. Native controls remain
 available if the bridge cannot load or its expected markup is unavailable.
 
+## Search compatibility
+
+Zensical UI 0.0.45 loads `search.json` through its
+[search entry point](https://github.com/zensical/ui/blob/6c212680f9f3104384fa6cee1ce4c36c063eac4d/src/assets/javascripts/bundle.ts)
+and [request helpers](https://github.com/zensical/ui/blob/6c212680f9f3104384fa6cee1ce4c36c063eac4d/src/assets/javascripts/browser/request/index.ts).
+WebKit can reject the asynchronous Blob read during rapid navigation
+([#188](https://github.com/zevarix/pantheon-local-tools/issues/188)).
+After generation, `fix_search_loader` requests text for the search index
+and feeds it directly to the existing JSON parser. Other requests keep
+their default response type. HTTP and parse failures still surface.
+
+This temporary patch verifies the input and output SHA-256 digests and
+requires a single matching script reference on every page, including
+the error page. It gives the changed script a new content-based URL.
+The installed package and shared theme remain untouched.
+
+When upgrading the UI, check the upstream loader before changing either
+digest. Once upstream handles rapid navigation safely, remove the patch
+and its bundle-specific tests. Keep the browser navigation and search
+checks, updating the response-type assertion if the transport changes.
+Run the checks against a fresh build in all three engines.
+
 ## Browser qualification
 
 The read-only documentation CI builds one review artifact and tests that
@@ -52,6 +74,7 @@ To reproduce the browser check with installed Playwright browsers:
     cd documentation/browser
     npm ci --ignore-scripts
     DOCS_SITE=/absolute/path/to/built/site node check-zensical-mode.mjs
+    DOCS_SITE=/absolute/path/to/built/site node check-search.mjs
 
 Set TEST_BROWSER to one engine if needed.
 

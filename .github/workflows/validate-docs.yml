@@ -76,4 +76,6 @@ jobs:
         env:
           DOCS_SITE: ${{ runner.temp }}/plt-docs-browser-site
           TEST_BROWSER: ${{ matrix.engine }}
-        run: node check-zensical-mode.mjs
+        run: |
+          node check-zensical-mode.mjs
+          node check-search.mjs

@@ -12,6 +12,8 @@ on:
     paths:
       - 'packaging/debian/apt-index.html'
       - 'packaging/debian/apt-index.css'
+      - 'packaging/debian/robots.txt'
+      - 'packaging/debian/sitemap.xml'
   release:
     types:
       - published

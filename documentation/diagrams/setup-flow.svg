@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 694" width="520" height="694" role="img" aria-labelledby="title desc">
+  <title id="title">PLT setup: five ordered phases and failure handling</title>
+  <desc id="desc">After successful local preflight and an explicit setup invocation, PLT starts the provider, installs Composer dependencies, imports only the selected database, runs Drush database updates, then rebuilds caches. Solid arrows advance on success. A failure in any phase stops later phases and records the failed step. A successful run records complete. Review the failed phase and database replacement before rerunning from phase one.</desc>
+  <rect x="1" y="1" width="518" height="692" rx="16" fill="#F1F6FB" stroke="#A9BED2" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif" fill="#142A45">
+    <text x="20" y="35" font-size="23" font-weight="700">Setup workflow</text>
+    <text x="20" y="57" font-size="15" fill="#41586F">Solid: success · Dashed: failure</text>
+    <g fill="#FFFFFF" stroke="#A9BED2" stroke-width="1.5">
+      <rect x="20" y="76" width="390" height="64" rx="9"/>
+      <rect x="20" y="160" width="390" height="64" rx="9"/>
+      <rect x="20" y="244" width="390" height="64" rx="9"/>
+      <rect x="20" y="328" width="390" height="64" rx="9"/>
+      <rect x="20" y="412" width="390" height="64" rx="9"/>
+    </g>
+    <g font-size="20" font-weight="700">
+      <text x="36" y="102">1  Provider start</text>
+      <text x="36" y="186">2  Composer install</text>
+      <text x="36" y="270">3  Database-only pull</text>
+      <text x="36" y="354">4  Drupal database updates</text>
+      <text x="36" y="438">5  Cache rebuild</text>
+    </g>
+    <g font-size="16" fill="#41586F">
+      <text x="36" y="124">Selected DDEV or Lando runtime</text>
+      <text x="36" y="208">Project dependencies</text>
+      <text x="36" y="292">Replaces the local database</text>
+      <text x="36" y="376">drush updb -y</text>
+      <text x="36" y="460">drush cr</text>
+    </g>
+    <path d="M215 140 V150 M215 224 V234 M215 308 V318 M215 392 V402 M215 476 V490" fill="none" stroke="#246A93" stroke-width="3" stroke-linecap="round"/>
+    <path d="M209 150 L215 160 L221 150 Z M209 234 L215 244 L221 234 Z M209 318 L215 328 L221 318 Z M209 402 L215 412 L221 402 Z M209 490 L215 500 L221 490 Z" fill="#246A93"/>
+    <rect x="20" y="500" width="390" height="64" rx="9" fill="#E2F3E9" stroke="#438568" stroke-width="1.5"/>
+    <text x="36" y="526" font-size="21" font-weight="700" fill="#17543B">Complete</text>
+    <text x="36" y="548" font-size="16" fill="#17543B">Record successful bootstrap state</text>
+    <path d="M410 108 H480 V632 H452 M410 192 H480 M410 276 H480 M410 360 H480 M410 444 H480" fill="none" stroke="#A13634" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M452 626 L442 632 L452 638 Z" fill="#A13634"/>
+    <rect x="20" y="585" width="422" height="86" rx="9" fill="#FCE9E7" stroke="#B5534D" stroke-width="1.5"/>
+    <text x="36" y="611" font-size="20" font-weight="700" fill="#872C2B">Any phase fails: stop</text>
+    <text x="36" y="633" font-size="16" fill="#872C2B">Record failed step; preserve local effects.</text>
+    <text x="36" y="654" font-size="16" fill="#872C2B">Review before rerunning from phase 1.</text>
+  </g>
+</svg>

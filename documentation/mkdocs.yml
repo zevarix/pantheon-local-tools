@@ -55,6 +55,9 @@
     {
       "Concepts": [
         {
+          "How PLT works": "how-plt-works.md"
+        },
+        {
           "Provider architecture": "local-provider-architecture.md"
         },
         {

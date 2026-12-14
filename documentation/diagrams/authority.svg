@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 565" width="520" height="565" role="img" aria-labelledby="title desc">
+  <title id="title">PLT delegates operations to their owning tools</title>
+  <desc id="desc">Pantheon Local Tools plans, safeguards and verifies operations. It delegates Pantheon commands to Terminus, repository operations to Git, and local runtime and data pulls to DDEV or Lando. The provider runs Composer for dependencies and Drush for Drupal operations. Arrows show delegation, not network traffic.</desc>
+  <rect x="1" y="1" width="518" height="563" rx="16" fill="#F1F6FB" stroke="#A9BED2" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif" fill="#142A45">
+    <rect x="20" y="20" width="480" height="102" rx="12" fill="#142A45"/>
+    <text x="40" y="48" font-size="15" font-weight="600" fill="#C4E6F7">WORKFLOW COORDINATOR</text>
+    <text x="40" y="78" font-size="25" font-weight="700" fill="#FFFFFF">Pantheon Local Tools</text>
+    <text x="40" y="104" font-size="17" fill="#FFFFFF">Plans, safeguards and verifies</text>
+    <path d="M38 122 V465 M38 204 H66 M38 322 H66 M38 465 H66" fill="none" stroke="#246A93" stroke-width="3" stroke-linecap="round"/>
+    <path d="M66 198 L76 204 L66 210 Z M66 316 L76 322 L66 328 Z M66 459 L76 465 L66 471 Z" fill="#246A93"/>
+    <text x="54" y="145" font-size="15" font-weight="600" fill="#246A93">Delegates via supported commands</text>
+    <g fill="#FFFFFF" stroke="#A9BED2" stroke-width="1.5">
+      <rect x="76" y="156" width="424" height="98" rx="10"/>
+      <rect x="76" y="274" width="424" height="98" rx="10"/>
+      <rect x="76" y="392" width="424" height="146" rx="10"/>
+    </g>
+    <text x="96" y="186" font-size="23" font-weight="700">Terminus</text>
+    <text x="96" y="214" font-size="18">Pantheon state and operations</text>
+    <text x="96" y="237" font-size="17" fill="#41586F">Site, Tag and environment authority</text>
+    <text x="96" y="304" font-size="23" font-weight="700">Git</text>
+    <text x="96" y="332" font-size="18">Repository identity and history</text>
+    <text x="96" y="355" font-size="17" fill="#41586F">Clone / fast-forward local code</text>
+    <text x="96" y="422" font-size="23" font-weight="700">DDEV or Lando</text>
+    <text x="96" y="450" font-size="18">Local runtime and data pulls</text>
+    <path d="M96 462 H480" stroke="#CAD8E4" stroke-width="1.5"/>
+    <text x="96" y="486" font-size="18">Composer: dependencies</text>
+    <text x="96" y="513" font-size="18">Drush: Drupal operations</text>
+  </g>
+</svg>

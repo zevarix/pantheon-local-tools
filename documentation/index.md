@@ -26,6 +26,8 @@ to find the symptom, check the responsible tool, and recover safely.
 
 ## Understand the boundaries
 
+Start with [How PLT fits into your development workflow](how-plt-works.md) for illustrated explanations of tool authority, built-in workflows, and mutation boundaries.
+
 [Provider architecture](local-provider-architecture.md) explains the responsibilities of Terminus, Git, and your local provider. [Interaction and consent](interaction.md) describes read-only diagnostics and explicit mutation. [Workflow architecture](workflows.md) explains built-in workflow state and the current extension boundaries.
 
 For exact commands and supported behavior, use [compatibility and command surface](compatibility.md), `plt help` or `plt help COMMAND`. [Structured output](structured-output.md) covers machine-readable results and exit categories.

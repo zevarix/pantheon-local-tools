@@ -1,0 +1,80 @@
+/* Zevarix Themes mode selector (MIT).
+   Use two native buttons in a role="group", ordered Light then Dark, with
+   data-mode="light"/"dark" and synchronized aria-pressed values.
+   Hosts own preference persistence; this component owns the presentation. */
+.mode-control {
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--mode-control-border, var(--side-line));
+  border-radius: 9px;
+  background: var(--mode-control-track, var(--sidebar));
+}
+.mode-control::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 9px) / 2);
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--mode-control-selected, var(--sidebar-2));
+  box-shadow: inset 0 0 0 1px var(--mode-control-selection-line, var(--side-line));
+  pointer-events: none;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+.mode-control:has(> button[data-mode="dark"][aria-pressed="true"])::before {
+  transform: translateX(calc(100% + 3px));
+}
+.mode-control > button {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  border-radius: 6px;
+  padding: 4px 9px;
+  min-height: var(--mode-control-min-height, 32px);
+  color: var(--mode-control-text, var(--sidebar-text));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.mode-control > button .icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mode-control > button[aria-pressed="true"] {
+  color: var(--mode-control-active-text, var(--side-strong));
+}
+.mode-control > button:focus-visible {
+  outline: 2px solid var(--mode-control-focus, var(--side-ink));
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-control::before { transition: none; }
+}
+@media (forced-colors: active) {
+  .mode-control { border-color: ButtonText; }
+  .mode-control::before { display: none; }
+  .mode-control > button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

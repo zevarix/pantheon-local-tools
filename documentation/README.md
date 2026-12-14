@@ -30,10 +30,30 @@ The Zensical export in `theme/` is from Zevarix Themes' merged platform-adapter
 implementation, pinned in its manifest. Arcade Midnight is a provisional
 navy/cyan palette for review, not a permanent branding decision. Keep the
 original license, collection credits and manifest. Replace the complete export
-as a unit when approving a different palette or adapter revision. The native
-Zensical mode selector is retained initially. The shared two-state selector
-stylesheet is included in the bundle, but its native mode bridge requires
-separate qualification before replacing that control.
+as a unit when approving a different palette or adapter revision. The upstream optional Zensical bridge uses
+the shared two-state sliding Light/Dark control and the platform's own
+appearance state. The verified export supplies the palette configuration,
+system-preference defaults and all three stylesheets plus the bridge script;
+the builder merges these into the host configuration. Native controls remain
+available if the bridge cannot load or its expected markup is unavailable.
+
+## Browser qualification
+
+The read-only documentation CI builds one review artifact and tests that
+exact artifact with the pinned Playwright Chromium, Firefox and WebKit
+engines in separate ephemeral jobs. The regression helper comes from the
+same Zevarix Themes revision as the adapter (see browser/PROVENANCE.md).
+It checks system defaults, keyboard activation, explicit selection,
+persistence, navigation, narrow layouts and native fallback. This is not
+an exhaustive accessibility audit.
+
+To reproduce the browser check with installed Playwright browsers:
+
+    cd documentation/browser
+    npm ci --ignore-scripts
+    DOCS_SITE=/absolute/path/to/built/site node check-zensical-mode.mjs
+
+Set TEST_BROWSER to one engine if needed.
 
 ## Publication boundary
 

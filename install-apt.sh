@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROGRAM_NAME='pantheon-local-tools APT installer'
-APT_REPOSITORY_URL='https://zevarix.github.io/pantheon-local-tools'
+APT_REPOSITORY_URL='https://plt.zevarix.com'
 APT_PRIMARY_FINGERPRINT='B75C45FA9E87AF56D7677F5785AF0D1C6E64C3F2'
 APT_KEYRING_PATH='/etc/apt/keyrings/pantheon-local-tools.gpg'
 APT_SOURCE_PATH='/etc/apt/sources.list.d/pantheon-local-tools.sources'
@@ -52,7 +52,7 @@ KEYRING="$TMP_ROOT/pantheon-local-tools-archive-keyring.gpg"
 SOURCE_FILE="$TMP_ROOT/pantheon-local-tools.sources"
 
 printf 'Downloading and verifying Pantheon Local Tools archive key...\n'
-curl --fail --silent --show-error --location \
+curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
   "$APT_REPOSITORY_URL/pantheon-local-tools-archive-keyring.gpg" \
   --output "$KEYRING"
 

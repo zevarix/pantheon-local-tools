@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "a3c8f6fbd22a21c1dcbfbfbe26df00a736bfd3d7",
+  "sourceCommit": "d0f92a7626e929f35c1d335851c3f783f1196986",
   "repository": "https://github.com/zevarix/themes",
   "source": "gaming/arcade/themes.json",
   "collection": "gaming/arcade",
@@ -16,7 +16,7 @@
     {
       "path": "CREDITS.md",
       "bytes": 832,
-      "sha256": "651fa5afdacf4bad13281e94b98cdcfa62ba8ba293301dae8232c5d3357e48f2"
+      "sha256": "4e201b561d33b1f3433092c75eb56ddc6295674ce12b5555176ee53667c003d9"
     },
     {
       "path": "LICENSE",
@@ -30,8 +30,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 942,
-      "sha256": "9573b9ca9f295a5d4d40cd9a2971664ffd352c44a53d163f7a0b0a8984658bb1"
+      "bytes": 1163,
+      "sha256": "5c4b7376300092af5c3b4aae273c25a60fc31691b75fa4df969f1f4e936de276"
     },
     {
       "path": "SOURCE-CREDITS.md",
@@ -45,8 +45,18 @@
     },
     {
       "path": "zensical-config.yml",
-      "bytes": 478,
-      "sha256": "bbe79ecbc09b57835ceb5b971e53272fe35e33601c8fabf9270fd8daf70438db"
+      "bytes": 701,
+      "sha256": "c3db00b65e193852076d6cc536e4c720291ae5ea2d32889642829d26133a979d"
+    },
+    {
+      "path": "zensical-mode-control.css",
+      "bytes": 548,
+      "sha256": "33f6b83333daaa7e7736a3a7d4068cf21463e393fdce3d825b2da479cb98d22d"
+    },
+    {
+      "path": "zensical-mode-control.js",
+      "bytes": 3413,
+      "sha256": "53de9fac7e1e82cfff4bd98d30e87a6ce7cca463ef7abb7bebe3366178cbbcea"
     }
   ]
 }

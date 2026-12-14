@@ -10,6 +10,7 @@ import subprocess
 import sys
 from urllib.parse import unquote, urljoin, urlsplit
 import xml.etree.ElementTree as ET
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "documentation"
@@ -49,7 +50,8 @@ def verify_theme():
             or manifest["modes"] != ["light", "dark"]):
         raise ValueError("Unexpected theme adapter identity")
     wanted = {"theme.css", "LICENSE", "CREDITS.md", "SOURCE-CREDITS.md",
-              "mode-control.css", "README.md", "zensical-config.yml"}
+              "mode-control.css", "zensical-mode-control.css", "zensical-mode-control.js",
+              "README.md", "zensical-config.yml"}
     if {record["path"] for record in manifest["files"]} != wanted:
         raise ValueError("Unexpected theme export files")
     if {path.name for path in directory.iterdir()} != wanted | {"manifest.json"}:
@@ -134,6 +136,19 @@ def build(output):
     if len(pages) != len(set(pages)) or "index.md" not in pages:
         raise ValueError("Duplicate or missing documentation home")
     theme = verify_theme()
+    fragment = yaml.safe_load((DOCS / "theme/zensical-config.yml").read_text())
+    if set(fragment) != {"theme", "extra_css", "extra_javascript"}:
+        raise ValueError("Unexpected adapter configuration keys")
+    if fragment["extra_css"] != ["stylesheets/theme.css", "stylesheets/mode-control.css",
+                                "stylesheets/zensical-mode-control.css"]:
+        raise ValueError("Unexpected adapter styles")
+    if fragment["extra_javascript"] != ["javascripts/zensical-mode-control.js"]:
+        raise ValueError("Unexpected adapter scripts")
+    # Keep the host navigation/content config; the verified adapter owns the
+    # native palette, its media defaults and its optional bridge assets.
+    config["theme"].update(fragment["theme"])
+    config["extra_css"] = fragment["extra_css"]
+    config["extra_javascript"] = fragment["extra_javascript"]
     output = output.resolve()
     if output == ROOT or ROOT in output.parents:
         raise ValueError("Choose a new documentation output directory outside the checkout")
@@ -161,7 +176,11 @@ def build(output):
         (docdir / name).write_bytes(data)
     styles = docdir / "stylesheets"
     styles.mkdir()
-    shutil.copyfile(DOCS / "theme/theme.css", styles / "theme.css")
+    for filename in ("theme.css", "mode-control.css", "zensical-mode-control.css"):
+        shutil.copyfile(DOCS / "theme" / filename, styles / filename)
+    scripts = docdir / "javascripts"
+    scripts.mkdir()
+    shutil.copyfile(DOCS / "theme/zensical-mode-control.js", scripts / "zensical-mode-control.js")
     provenance = docdir / "theme-provenance"
     provenance.mkdir()
     for filename in ("LICENSE", "CREDITS.md", "SOURCE-CREDITS.md"):

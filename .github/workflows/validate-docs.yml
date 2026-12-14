@@ -40,3 +40,39 @@ jobs:
           path: ${{ runner.temp }}/plt-docs-candidate/site
           if-no-files-found: error
           retention-days: 7
+
+  browser:
+    name: Documentation appearance (${{ matrix.engine }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plt-docs-candidate
+          path: ${{ runner.temp }}/plt-docs-browser-site
+      - name: Install the pinned browser test harness
+        working-directory: documentation/browser
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the selected browser on the ephemeral runner
+        working-directory: documentation/browser
+        env:
+          TEST_BROWSER: ${{ matrix.engine }}
+        run: npx --no-install playwright install --with-deps "$TEST_BROWSER"
+      - name: Exercise the actual documentation artifact
+        working-directory: documentation/browser
+        env:
+          DOCS_SITE: ${{ runner.temp }}/plt-docs-browser-site
+          TEST_BROWSER: ${{ matrix.engine }}
+        run: node check-zensical-mode.mjs

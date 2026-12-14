@@ -1,0 +1,19 @@
+/* Zevarix Themes — Zensical header presentation (MIT).
+   Load after the shared mode-control.css. Native state remains authoritative. */
+.md-header .zt-native-palette-hidden {
+  display: none !important;
+}
+.md-header .zt-zensical-mode {
+  flex: 0 0 auto;
+  margin-inline: 0.25rem;
+  --mode-control-min-height: 32px;
+}
+@media (max-width: 47.99em), (pointer: coarse) {
+  .md-header .zt-zensical-mode {
+    --mode-control-min-height: 38px;
+    margin-inline: 0.1rem;
+  }
+  .md-header .zt-zensical-mode > button {
+    padding-inline: 0.35rem;
+  }
+}

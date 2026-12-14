@@ -5,12 +5,14 @@ theme:
   font: false
   palette:
     - scheme: default
+      media: "(prefers-color-scheme: light)"
       primary: custom
       accent: custom
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - scheme: slate
+      media: "(prefers-color-scheme: dark)"
       primary: custom
       accent: custom
       toggle:
@@ -18,3 +20,7 @@ theme:
         name: Switch to light mode
 extra_css:
   - stylesheets/theme.css
+  - stylesheets/mode-control.css
+  - stylesheets/zensical-mode-control.css
+extra_javascript:
+  - javascripts/zensical-mode-control.js

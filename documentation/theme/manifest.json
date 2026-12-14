@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "d0f92a7626e929f35c1d335851c3f783f1196986",
+  "sourceCommit": "1c7fe4cf9776ffea99757fffeff287920d422e9c",
   "repository": "https://github.com/zevarix/themes",
-  "source": "gaming/arcade/themes.json",
-  "collection": "gaming/arcade",
-  "palette": "arcade-midnight",
+  "source": "technology/terminals/themes.json",
+  "collection": "technology/terminals",
+  "palette": "command-blue",
   "target": "zensical",
   "targetVersion": "0.1.6",
   "modes": [
     "light",
     "dark"
   ],
-  "sourceSha256": "691b6943610a6b9d199a27aed4221fe4e0bb45cc5446dbfba80ce41743fe7ce5",
+  "sourceSha256": "653f0988ed9617ea2190c62306e39027949f10932008ae998b5f0095215b9b5a",
   "files": [
     {
       "path": "CREDITS.md",
-      "bytes": 832,
-      "sha256": "4e201b561d33b1f3433092c75eb56ddc6295674ce12b5555176ee53667c003d9"
+      "bytes": 761,
+      "sha256": "c1e02f70c751b1a70ac8dfafe8fa924a2a6297040795cbad440442941d650bf7"
     },
     {
       "path": "LICENSE",
@@ -30,18 +30,18 @@
     },
     {
       "path": "README.md",
-      "bytes": 1163,
-      "sha256": "5c4b7376300092af5c3b4aae273c25a60fc31691b75fa4df969f1f4e936de276"
+      "bytes": 1164,
+      "sha256": "c5a1f76850a57af8b4ede404978425c5402c3f66c9ec706259ff57c3adefb938"
     },
     {
       "path": "SOURCE-CREDITS.md",
-      "bytes": 4237,
-      "sha256": "3611b72eb88ce1b3fbe33a8628445188149f5d5d61c8300a21bc429b6b6585c6"
+      "bytes": 2016,
+      "sha256": "cc3742280576db036174d3a932a7644c44959ea5aa6c613fe6ba706f05cc46c7"
     },
     {
       "path": "theme.css",
       "bytes": 3460,
-      "sha256": "9a7a409fd1aeae30d23859815ce1d4060f373852476abee5f4973914b2fde115"
+      "sha256": "3efd8c2455a591795a6da8fca5a84e85f8c2974529406139eef76e80de8dc9f6"
     },
     {
       "path": "zensical-config.yml",

@@ -31,12 +31,22 @@ permissions:
   contents: read
 
 env:
-  APT_REPOSITORY_URL: https://zevarix.github.io/pantheon-local-tools
   APT_PRIMARY_FINGERPRINT: B75C45FA9E87AF56D7677F5785AF0D1C6E64C3F2
 
 jobs:
   public-apt:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - endpoint: canonical
+            repository_url: https://plt.zevarix.com
+          - endpoint: legacy
+            repository_url: https://zevarix.github.io/pantheon-local-tools
+    name: public-apt (${{ matrix.endpoint }})
+    env:
+      APT_REPOSITORY_URL: ${{ matrix.repository_url }}
 
     steps:
       - name: Install validation prerequisites
@@ -63,7 +73,7 @@ jobs:
           set -euo pipefail
 
           keyring="$RUNNER_TEMP/pantheon-local-tools-archive-keyring.gpg"
-          curl --fail --silent --show-error --location \
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
             "$APT_REPOSITORY_URL/pantheon-local-tools-archive-keyring.gpg" \
             --output "$keyring"
 
@@ -82,6 +92,13 @@ jobs:
           sudo install -m 0644 \
             "$keyring" \
             /etc/apt/keyrings/pantheon-local-tools.gpg
+
+      - name: Verify HTTPS archive redirects
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            "$APT_REPOSITORY_URL/dists/stable/InRelease" --output /dev/null
 
       - name: Configure repository and discover package
         shell: bash
@@ -243,6 +260,8 @@ jobs:
 
           [ -r /etc/apt/keyrings/pantheon-local-tools.gpg ]
           [ -r /etc/apt/sources.list.d/pantheon-local-tools.sources ]
+          grep -Fxq 'URIs: https://plt.zevarix.com' \
+            /etc/apt/sources.list.d/pantheon-local-tools.sources
           grep -Fq \
             'Architectures: all' \
             /etc/apt/sources.list.d/pantheon-local-tools.sources

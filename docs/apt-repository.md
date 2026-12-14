@@ -6,12 +6,12 @@ Pantheon Local Tools publishes its project website and signed Debian/Ubuntu/WSL 
 https://plt.zevarix.com/
 ```
 
-The canonical root URL is the browser-facing product page. The existing
-APT URI `https://zevarix.github.io/pantheon-local-tools` remains the
-supported compatibility entry point via HTTPS redirects. Keep existing client
-source files and the archive keyring unchanged. The examples and bootstrap
-below retain that URI until the direct custom-domain installation path is
-qualified. APT clients consume signed metadata, package indexes, the public archive keyring, and package files beneath that same origin.
+The canonical root URL is the browser-facing product page. New installations
+use `https://plt.zevarix.com` directly. The existing APT URI
+`https://zevarix.github.io/pantheon-local-tools` remains a supported
+compatibility entry point via HTTPS redirects. Existing clients need no source
+or keyring change. Both entry points use the same signed metadata, package
+indexes, public archive keyring, and package files.
 
 The repository uses the `stable` suite and `main` component. Client trust is scoped to a dedicated keyring through APT's `Signed-By` mechanism; `apt-key` is not used. The package is architecture-independent (`Architecture: all`), so the client source explicitly requests only the published `binary-all` index instead of probing for host-specific indexes such as `binary-amd64`.
 
@@ -52,8 +52,8 @@ Download the public archive keyring and verify its primary fingerprint before in
 EXPECTED_FINGERPRINT='B75C45FA9E87AF56D7677F5785AF0D1C6E64C3F2'
 KEYRING=$(mktemp)
 
-curl --fail --silent --show-error --location \
-  https://zevarix.github.io/pantheon-local-tools/pantheon-local-tools-archive-keyring.gpg \
+curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+  https://plt.zevarix.com/pantheon-local-tools-archive-keyring.gpg \
   --output "$KEYRING"
 
 ACTUAL_FINGERPRINT=$(
@@ -79,7 +79,7 @@ Configure the repository with a deb822 source:
 ```bash
 sudo tee /etc/apt/sources.list.d/pantheon-local-tools.sources >/dev/null <<'EOF'
 Types: deb
-URIs: https://zevarix.github.io/pantheon-local-tools
+URIs: https://plt.zevarix.com
 Suites: stable
 Components: main
 Architectures: all

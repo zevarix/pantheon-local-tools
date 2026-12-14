@@ -59,6 +59,7 @@ EOF
 
 cat > "$MOCK_BIN/curl" <<'EOF'
 #!/usr/bin/env bash
+printf 'curl %s\n' "$*" >> "$CALL_LOG"
 output=''
 while [ "$#" -gt 0 ]; do
   if [ "$1" = '--output' ]; then
@@ -124,12 +125,14 @@ case "$install_output" in
 esac
 
 assert_file_contains "$CALL_LOG" 'curl keyring'
+assert_file_contains "$CALL_LOG" 'curl --proto =https --proto-redir =https '
+assert_file_contains "$CALL_LOG" 'https://plt.zevarix.com/pantheon-local-tools-archive-keyring.gpg'
 assert_file_contains "$CALL_LOG" 'sudo install -d -m 0755 /etc/apt/keyrings /etc/apt/sources.list.d'
 assert_file_contains "$CALL_LOG" 'sudo install -m 0644'
 assert_file_contains "$CALL_LOG" 'sudo apt-get update'
 assert_file_contains "$CALL_LOG" 'sudo apt-get install --yes pantheon-local-tools'
 assert_file_contains "$CAPTURE_SOURCE" 'Types: deb'
-assert_file_contains "$CAPTURE_SOURCE" 'URIs: https://zevarix.github.io/pantheon-local-tools'
+assert_file_contains "$CAPTURE_SOURCE" 'URIs: https://plt.zevarix.com'
 assert_file_contains "$CAPTURE_SOURCE" 'Suites: stable'
 assert_file_contains "$CAPTURE_SOURCE" 'Components: main'
 assert_file_contains "$CAPTURE_SOURCE" 'Architectures: all'

@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Build a version-pinned, nonpublishing documentation candidate."""
+import argparse
+import hashlib
+from html.parser import HTMLParser
+import json
+from pathlib import Path, PurePosixPath
+import shutil
+import subprocess
+import sys
+from urllib.parse import unquote, urljoin, urlsplit
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "documentation"
+ORIGIN = "https://plt.zevarix.com"
+BASE = ORIGIN + "/docs/"
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def pinned_blob(commit, path):
+    return git("cat-file", "blob", commit + ":" + path)
+
+
+def source_pages(nav):
+    if isinstance(nav, list):
+        for item in nav:
+            yield from source_pages(item)
+    elif isinstance(nav, dict):
+        for item in nav.values():
+            yield from source_pages(item)
+    elif isinstance(nav, str):
+        yield nav
+    else:
+        raise ValueError("Invalid documentation navigation entry")
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def verify_theme():
+    directory = DOCS / "theme"
+    manifest = json.loads((directory / "manifest.json").read_text())
+    if (manifest["target"] != "zensical" or manifest["targetVersion"] != "0.1.6"
+            or manifest["modes"] != ["light", "dark"]):
+        raise ValueError("Unexpected theme adapter identity")
+    wanted = {"theme.css", "LICENSE", "CREDITS.md", "SOURCE-CREDITS.md",
+              "mode-control.css", "README.md", "zensical-config.yml"}
+    if {record["path"] for record in manifest["files"]} != wanted:
+        raise ValueError("Unexpected theme export files")
+    if {path.name for path in directory.iterdir()} != wanted | {"manifest.json"}:
+        raise ValueError("Theme export contains unexpected files")
+    if len(manifest["files"]) != len(wanted):
+        raise ValueError("Duplicate theme file record")
+    for record in manifest["files"]:
+        path = directory / record["path"]
+        data = path.read_bytes()
+        if path.is_symlink() or len(data) != record["bytes"] or sha256(data) != record["sha256"]:
+            raise ValueError("Theme export differs from pinned manifest: " + record["path"])
+    return manifest
+
+
+class Page(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.ids = set()
+        self.links = []
+        self.canonicals = []
+        self.feed(path.read_text(encoding="utf-8"))
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        if attrs.get("id"):
+            self.ids.add(attrs["id"])
+        if tag == "link" and attrs.get("rel") == "canonical":
+            self.canonicals.append(attrs.get("href"))
+        if tag in {"a", "link", "script", "img", "source"}:
+            value = attrs.get("href") or attrs.get("src")
+            if value:
+                self.links.append(value)
+
+
+def check_site(site, expected_count):
+    site = site.resolve(strict=True)
+    pages = {path: Page(path) for path in site.rglob("*.html")}
+    canonical = set()
+    count = 0
+    for path, page in pages.items():
+        if path.name == "404.html":
+            continue
+        relative = path.relative_to(site).as_posix()
+        if not relative.endswith("index.html"):
+            raise ValueError("Unexpected documentation page: " + relative)
+        url = BASE + relative.removesuffix("index.html")
+        canonical.add(url)
+        if page.canonicals != [url]:
+            raise ValueError("Incorrect canonical for " + relative)
+        for href in page.links:
+            target = urlsplit(urljoin(url, href))
+            if target.netloc != "plt.zevarix.com" or not target.path.startswith("/docs/"):
+                continue
+            if target.scheme != "https":
+                raise ValueError("Insecure internal link: " + href)
+            file = (site / unquote(target.path[len("/docs/"):])).resolve()
+            if file.is_dir():
+                file /= "index.html"
+            if site not in file.parents or not file.is_file():
+                raise ValueError("Broken documentation link: " + relative + " -> " + href)
+            if target.fragment and file in pages and unquote(target.fragment) not in pages[file].ids:
+                raise ValueError("Broken documentation anchor: " + relative + " -> " + href)
+            count += 1
+    entries = [element.text for element in ET.parse(site / "sitemap.xml").iter()
+               if element.tag.endswith("}loc")]
+    if len(entries) != expected_count or len(set(entries)) != expected_count or set(entries) != canonical:
+        raise ValueError("Sitemap differs from canonical documentation pages")
+    print(f"Verified {expected_count} canonical pages and {count} local links/assets/anchors")
+
+
+def build(output):
+    source = json.loads((DOCS / "source.json").read_text())
+    version = source["version"]
+    commit = source["commit"]
+    tag_commit = git("rev-parse", "--verify", "refs/tags/v" + version + "^{commit}").decode().strip()
+    if tag_commit != commit or pinned_blob(commit, "VERSION").decode().strip() != version:
+        raise ValueError("Stable documentation source does not match the pinned release")
+    config = json.loads((DOCS / "mkdocs.yml").read_text())
+    if config["site_url"] != BASE or config["site_name"] != "Pantheon Local Tools · v" + version:
+        raise ValueError("Documentation configuration disagrees with the selected release")
+    pages = list(source_pages(config["nav"]))
+    if len(pages) != len(set(pages)) or "index.md" not in pages:
+        raise ValueError("Duplicate or missing documentation home")
+    theme = verify_theme()
+    output = output.resolve()
+    if output == ROOT or ROOT in output.parents:
+        raise ValueError("Choose a new documentation output directory outside the checkout")
+    # Read and validate all required release documents before creating outputs.
+    documents = {"index.md": (DOCS / "index.md").read_bytes()}
+    for name in pages:
+        if name == "index.md":
+            continue
+        path = PurePosixPath(name)
+        if path.name != name or path.suffix != ".md":
+            raise ValueError("Only explicitly named release Markdown pages are supported")
+        data = pinned_blob(commit, "docs/" + name)
+        if name == "apt-repository.md":
+            # The installer is repository source, not a docs route.
+            old = b"](../install-apt.sh)"
+            if data.count(old) != 1:
+                raise ValueError("Released installer source link changed; review it")
+            data = data.replace(old, b"](https://github.com/zevarix/pantheon-local-tools/blob/"
+                                + commit.encode() + b"/install-apt.sh)")
+        documents[name] = data
+    output.mkdir(parents=False, exist_ok=False)
+    docdir = output / "docs"
+    docdir.mkdir()
+    for name, data in documents.items():
+        (docdir / name).write_bytes(data)
+    styles = docdir / "stylesheets"
+    styles.mkdir()
+    shutil.copyfile(DOCS / "theme/theme.css", styles / "theme.css")
+    provenance = docdir / "theme-provenance"
+    provenance.mkdir()
+    for filename in ("LICENSE", "CREDITS.md", "SOURCE-CREDITS.md"):
+        shutil.copyfile(DOCS / "theme" / filename, provenance / (filename.removesuffix(".md") + ".txt"))
+    shutil.copyfile(DOCS / "theme/manifest.json", provenance / "manifest.json")
+    (output / "mkdocs.yml").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    executable = Path(sys.executable).parent / "zensical"
+    subprocess.run([str(executable), "build", "--strict", "--clean"], cwd=output, check=True)
+    check_site(output / "site", len(pages))
+    print(f"Release v{version} ({commit}); Themes {theme['sourceCommit']}; local candidate only")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    build(args.output)
+
+
+if __name__ == "__main__":
+    main()

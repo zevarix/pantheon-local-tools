@@ -1,0 +1,20 @@
+# Merge these keys into mkdocs.yml; do not replace the site configuration.
+theme:
+  name: material
+  variant: modern
+  font: false
+  palette:
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+extra_css:
+  - stylesheets/theme.css

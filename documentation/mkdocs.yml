@@ -1,0 +1,128 @@
+{
+  "site_name": "Pantheon Local Tools \u00b7 v0.2.5",
+  "site_url": "https://plt.zevarix.com/docs/",
+  "site_dir": "site",
+  "docs_dir": "docs",
+  "strict": true,
+  "theme": {
+    "name": "material",
+    "variant": "modern",
+    "language": "en",
+    "features": [
+      "navigation.sections",
+      "navigation.top",
+      "content.code.copy"
+    ],
+    "palette": [
+      {
+        "scheme": "default",
+        "primary": "custom",
+        "accent": "custom",
+        "toggle": {
+          "icon": "material/weather-night",
+          "name": "Switch to dark mode"
+        }
+      },
+      {
+        "scheme": "slate",
+        "primary": "custom",
+        "accent": "custom",
+        "toggle": {
+          "icon": "material/weather-sunny",
+          "name": "Switch to light mode"
+        }
+      }
+    ],
+    "font": false
+  },
+  "markdown_extensions": [
+    "admonition",
+    "pymdownx.superfences",
+    "pymdownx.highlight"
+  ],
+  "nav": [
+    {
+      "Home": "index.md"
+    },
+    {
+      "Getting started": [
+        {
+          "Configuration and Tag routing": "configuration.md"
+        },
+        {
+          "Doctor diagnostics": "doctor.md"
+        },
+        {
+          "Install with APT": "apt-repository.md"
+        }
+      ]
+    },
+    {
+      "Concepts": [
+        {
+          "Provider architecture": "local-provider-architecture.md"
+        },
+        {
+          "Interaction": "interaction.md"
+        }
+      ]
+    },
+    {
+      "Workflows": [
+        {
+          "Canonical Dev checkouts": "checkout.md"
+        },
+        {
+          "Multidev": "multidev.md"
+        },
+        {
+          "Setup": "setup.md"
+        },
+        {
+          "Data pulls": "pull.md"
+        },
+        {
+          "Configuration export": "config-export.md"
+        },
+        {
+          "Readiness": "readiness.md"
+        },
+        {
+          "Estate status": "estate-status.md"
+        },
+        {
+          "Status": "status.md"
+        },
+        {
+          "Workflow architecture": "workflows.md"
+        }
+      ]
+    },
+    {
+      "Reference": [
+        {
+          "Compatibility and command surface": "compatibility.md"
+        },
+        {
+          "Structured output": "structured-output.md"
+        }
+      ]
+    },
+    {
+      "Maintainers": [
+        {
+          "Validation evidence": "real-integration-validation.md"
+        },
+        {
+          "WSL2 APT validation": "wsl2-apt-release-validation.md"
+        },
+        {
+          "Releasing": "releasing.md"
+        }
+      ]
+    }
+  ],
+  "extra_css": [
+    "stylesheets/theme.css"
+  ]
+}

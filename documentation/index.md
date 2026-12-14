@@ -19,7 +19,7 @@ Already know what you need? Choose a task:
 | Prepare a local Drupal runtime | [Setup](setup.md), [local status](status.md) |
 | Refresh code, the local database or files | [Refresh code and data safely](refresh-site.md), [Data pulls](pull.md) |
 | Inspect many sites without changing them | [Estate status](estate-status.md) |
-| Review or export Drupal configuration | [Readiness](readiness.md), [configuration export](config-export.md) |
+| Review or export Drupal configuration | [Review and export Drupal configuration safely](review-configuration.md), [readiness](readiness.md), [export reference](config-export.md) |
 
 ## Understand the boundaries
 

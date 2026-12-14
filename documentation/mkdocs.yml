@@ -46,6 +46,9 @@
         },
         {
           "Refresh code and data safely": "refresh-site.md"
+        },
+        {
+          "Review and export Drupal configuration safely": "review-configuration.md"
         }
       ]
     },

@@ -94,6 +94,13 @@
       ]
     },
     {
+      "Troubleshooting": [
+        {
+          "Troubleshoot a PLT workflow": "troubleshoot.md"
+        }
+      ]
+    },
+    {
       "Reference": [
         {
           "Compatibility and command surface": "compatibility.md"

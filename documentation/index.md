@@ -21,6 +21,9 @@ Already know what you need? Choose a task:
 | Inspect many sites without changing them | [Estate status](estate-status.md) |
 | Review or export Drupal configuration | [Review and export Drupal configuration safely](review-configuration.md), [readiness](readiness.md), [export reference](config-export.md) |
 
+**Stuck on an error?** Use [Troubleshoot a PLT workflow](troubleshoot.md)
+to find the symptom, check the responsible tool, and recover safely.
+
 ## Understand the boundaries
 
 [Provider architecture](local-provider-architecture.md) explains the responsibilities of Terminus, Git, and your local provider. [Interaction and consent](interaction.md) describes read-only diagnostics and explicit mutation. [Workflow architecture](workflows.md) explains built-in workflow state and the current extension boundaries.

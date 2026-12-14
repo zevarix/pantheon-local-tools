@@ -2,6 +2,8 @@
   "version": "0.2.5",
   "commit": "4e4eada609ecb33d56b8f0eebbfb08e83392c769",
   "guides": {
-    "first-site.md": "4e4eada609ecb33d56b8f0eebbfb08e83392c769"
+    "first-site.md": "4e4eada609ecb33d56b8f0eebbfb08e83392c769",
+    "develop-multidev.md": "4e4eada609ecb33d56b8f0eebbfb08e83392c769",
+    "refresh-site.md": "4e4eada609ecb33d56b8f0eebbfb08e83392c769"
   }
 }

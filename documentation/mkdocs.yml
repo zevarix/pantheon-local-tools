@@ -40,6 +40,16 @@
       ]
     },
     {
+      "Task guides": [
+        {
+          "Develop in an isolated Multidev checkout": "develop-multidev.md"
+        },
+        {
+          "Refresh code and data safely": "refresh-site.md"
+        }
+      ]
+    },
+    {
       "Concepts": [
         {
           "Provider architecture": "local-provider-architecture.md"

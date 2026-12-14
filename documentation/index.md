@@ -15,9 +15,9 @@ Already know what you need? Choose a task:
 | Install PLT or check my workstation | [Signed APT installation](apt-repository.md), [Doctor diagnostics](doctor.md), [released install options](https://github.com/zevarix/pantheon-local-tools/blob/v0.2.5/README.md#install) |
 | Configure checkout destinations | [Configuration and Tag routing](configuration.md) |
 | Clone or update Dev code | [Canonical Dev checkouts](checkout.md) |
-| Work with an existing or new remote Multidev | [Multidev](multidev.md) |
+| Work with a feature environment | [Develop in an isolated Multidev checkout](develop-multidev.md), [Multidev reference](multidev.md) |
 | Prepare a local Drupal runtime | [Setup](setup.md), [local status](status.md) |
-| Refresh the local database or files | [Data pulls](pull.md) |
+| Refresh code, the local database or files | [Refresh code and data safely](refresh-site.md), [Data pulls](pull.md) |
 | Inspect many sites without changing them | [Estate status](estate-status.md) |
 | Review or export Drupal configuration | [Readiness](readiness.md), [configuration export](config-export.md) |
 
@@ -29,6 +29,6 @@ For exact commands and supported behavior, use [compatibility and command surfac
 
 ## About this documentation
 
-The released Markdown references remain authoritative for the selected version; the task-oriented guide is reviewed against the same pinned source. Maintainer validation and release material is separate in the navigation.
+The released Markdown references remain authoritative for the selected version; the task-oriented guides are reviewed against the same pinned source. Maintainer validation and release material is separate in the navigation.
 
 Return to the [product homepage](https://plt.zevarix.com/) for package installation. View the [theme source and credits](theme-provenance/CREDITS.txt), [original collection credits](theme-provenance/SOURCE-CREDITS.txt) and [MIT license](theme-provenance/LICENSE.txt).

@@ -90,8 +90,16 @@ From your terminal, first preview the exact target:
 plt checkout example-site.dev --dry-run
 ~~~
 
-Look for the intended site, destination, and action. Do not run the next
-command until the path and action make sense.
+The default table shows the action, site and reason. To review the actual
+destination, request the structured plan:
+
+~~~bash
+plt checkout example-site.dev --dry-run --format json
+~~~
+
+Find the entry for your site in the JSON `results` array. Its `destination`
+field gives the resolved checkout path. Do not apply the plan until the
+target, path and action make sense.
 
 | Plan | What to do |
 | --- | --- |
@@ -106,13 +114,14 @@ Tag routes can add another directory level. Always use the **actual
 destination from the plan**, not a guessed path. If routing is blocked,
 review [Tag routing and preferences](configuration.md#pantheon-tag-routing).
 
-If the plan is `CLONE`, apply it:
+If the plan is `CLONE`, apply it. Use JSON here to verify the actual
+result and destination:
 
 ~~~bash
-plt checkout example-site.dev
+plt checkout example-site.dev --format json
 ~~~
 
-A successful new clone reports `CLONED` and returns exit code **10**
+A successful new clone reports action `CLONED` in `results` and returns exit code **10**
 (success with changes), not 0. A current checkout returns 0. Run the
 steps separately rather than chaining checkout and setup with `&&`
 or treating every nonzero exit as a failure. See the
@@ -124,8 +133,8 @@ a running Drupal site.
 
 ## 3. Inspect the checkout and provider
 
-Change into the destination printed by PLT. For the example with no Tag
-route, that would be:
+Change into the verified destination from the JSON result or current plan.
+For the example with no Tag route, that would be:
 
 ~~~bash
 cd "$HOME/sites/pantheon/example-site"
@@ -277,7 +286,7 @@ plt multidev example-site.feature --provider lando --setup --dry-run
 
 Use the real environment name and the project's provider. The remote
 Multidev must already exist; the clone-only command does not create it.
-Review the [Multidev guide](multidev.md) before applying the command.
+Follow the [isolated Multidev walkthrough](develop-multidev.md) before applying the command.
 
 To check what PLT can safely automate next, explore
 [estate status](estate-status.md) for read-only multi-site inspection

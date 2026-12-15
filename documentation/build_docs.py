@@ -43,6 +43,50 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+# Zensical UI 0.0.45, src/assets/javascripts/{bundle,browser/request/index}.ts.
+# Remove this compatibility patch once the upstream search loader no longer
+# reads a Blob during page teardown (PLT #188). Never patch an unknown bundle.
+SEARCH_BUNDLE = "6e080b7b7df8477b49ae576df2832c21685ffa5ad67fd218b80554e0db44b846"
+TEXT_BUNDLE = "9550ecb2b181517f0d99178b02b844380e499ab15d3e887674cd32e867b53f65"
+
+
+def fix_search_loader(site):
+    """Use XHR text for search only, retaining status checks and JSON errors."""
+    scripts = site / "assets/javascripts"
+    original = scripts / f"bundle.{SEARCH_BUNDLE[:8]}.min.js"
+    data = original.read_bytes() if original.is_file() else b""
+    if sha256(data) != SEARCH_BUNDLE:
+        raise ValueError("Review the Zensical search fix for the new UI bundle")
+
+    # jo is request(), m is map() and ee is shareReplay(). Keep the default
+    # Blob response for every other caller, including HTML and XML requests.
+    edits = (
+        (b'function jo(e,t){', b'function jo(e,t,asText=false){'),
+        (b'n.responseType="blob"', b'n.responseType=asText?"text":"blob"'),
+        (b'Ye(new URL("search.json",zn.base))',
+         b'jo(new URL("search.json",zn.base),void 0,true).pipe(m(r=>JSON.parse(r)),ee(1))'),
+    )
+    for before, after in edits:
+        if data.count(before) != 1:
+            raise ValueError("Unexpected Zensical search loader")
+        data = data.replace(before, after)
+    if sha256(data) != TEXT_BUNDLE:
+        raise ValueError("Unexpected patched Zensical search bundle")
+
+    # A new URL prevents clients from reusing the original cached script.
+    updated = scripts / f"bundle.{TEXT_BUNDLE[:8]}.min.js"
+    with updated.open("xb") as out:
+        out.write(data)
+    old = f'assets/javascripts/{original.name}"></script>'.encode()
+    new = f'assets/javascripts/{updated.name}"></script>'.encode()
+    for page in site.rglob("*.html"):
+        html = page.read_bytes()
+        if html.count(old) != 1:
+            raise ValueError("Unexpected Zensical bundle reference in " + page.name)
+        page.write_bytes(html.replace(old, new))
+    original.unlink()
+
+
 def verify_theme():
     directory = DOCS / "theme"
     manifest = json.loads((directory / "manifest.json").read_text())
@@ -189,6 +233,7 @@ def build(output):
     (output / "mkdocs.yml").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     executable = Path(sys.executable).parent / "zensical"
     subprocess.run([str(executable), "build", "--strict", "--clean"], cwd=output, check=True)
+    fix_search_loader(output / "site")
     check_site(output / "site", len(pages))
     print(f"Release v{version} ({commit}); Themes {theme['sourceCommit']}; local candidate only")
 

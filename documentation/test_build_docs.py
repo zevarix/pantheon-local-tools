@@ -1,4 +1,5 @@
 """Focused checks for the isolated documentation candidate builder."""
+from importlib.metadata import distribution
 import json
 from pathlib import Path
 import shutil
@@ -56,6 +57,56 @@ class SiteValidationTests(unittest.TestCase):
             (root / "sitemap.xml").write_text(sitemap.replace("/docs/", "/"))
             with self.assertRaisesRegex(ValueError, "Sitemap differs"):
                 build_docs.check_site(root, 1)
+
+
+class SearchLoaderTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.site = Path(temporary.name)
+        scripts = self.site / "assets/javascripts"
+        scripts.mkdir(parents=True)
+        self.original = scripts / f"bundle.{build_docs.SEARCH_BUNDLE[:8]}.min.js"
+        self.updated = scripts / f"bundle.{build_docs.TEXT_BUNDLE[:8]}.min.js"
+        # Test against the actual Python dependency pinned in the build lock.
+        bundle = distribution("zensical-ui").locate_file(
+            "zensical_ui/templates/assets/javascripts/" + self.original.name)
+        shutil.copyfile(bundle, self.original)
+        self.pages = {}
+        for path, prefix in (("index.html", "./"), ("doctor/index.html", "../"),
+                             ("404.html", "/docs/")):
+            page = self.site / path
+            page.parent.mkdir(exist_ok=True)
+            template = '<script src="' + prefix + 'assets/javascripts/{}"></script>'
+            page.write_text(template.format(self.original.name))
+            self.pages[page] = template.format(self.updated.name)
+
+    def test_search_only_uses_text_and_refreshes_all_script_urls(self):
+        build_docs.fix_search_loader(self.site)
+        self.assertFalse(self.original.exists())
+        script = self.updated.read_bytes()
+        self.assertEqual(build_docs.sha256(script), build_docs.TEXT_BUNDLE)
+        self.assertIn(b'asText?"text":"blob"', script)
+        self.assertIn(b'"search.json",zn.base),void 0,true).pipe(m(r=>JSON.parse(r))', script)
+        for page, expected in self.pages.items():
+            self.assertEqual(page.read_text(), expected)
+
+    def test_unreviewed_bundle_is_rejected_before_writing(self):
+        self.original.write_bytes(self.original.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "new UI bundle"):
+            build_docs.fix_search_loader(self.site)
+        self.assertFalse(self.updated.exists())
+
+    def test_unexpected_reference_count_is_rejected(self):
+        page = self.site / "404.html"
+        original = page.read_text()
+        for count in (0, 2):
+            with self.subTest(count=count), tempfile.TemporaryDirectory() as tmp:
+                site = Path(tmp) / "site"
+                shutil.copytree(self.site, site)
+                (site / page.name).write_text(original * count)
+                with self.assertRaisesRegex(ValueError, "bundle reference"):
+                    build_docs.fix_search_loader(site)
 
 
 if __name__ == "__main__":

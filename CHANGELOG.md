@@ -6,6 +6,10 @@ The project follows Semantic Versioning for its public command/configuration con
 
 ## Unreleased
 
+### Added
+
+- Open a verified local Drupal login after successful `setup` or `multidev --setup` with `--open-login`. Choose the system browser or Firefox Developer Edition with `plt config set browser` (#170).
+
 ### Changed
 
 - Diagnose Docker connectivity and missing Lando sockets after a failed Lando start on macOS when Python 3 and endpoint details are available (#171).

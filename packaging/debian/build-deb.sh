@@ -52,6 +52,7 @@ install -m 0755 "$REPO_ROOT/libexec/pantheon-local-multidev-create" "$APP_ROOT/l
 install -m 0644 "$REPO_ROOT/libexec/pantheon-local-output" "$APP_ROOT/libexec/pantheon-local-output"
 install -m 0644 "$REPO_ROOT/libexec/pantheon-local-terminal" "$APP_ROOT/libexec/pantheon-local-terminal"
 install -m 0644 "$REPO_ROOT/libexec/pantheon-local-terminus" "$APP_ROOT/libexec/pantheon-local-terminus"
+install -m 0644 "$REPO_ROOT/libexec/pantheon-local-login" "$APP_ROOT/libexec/pantheon-local-login"
 install -m 0644 "$REPO_ROOT/libexec/pantheon-local-interaction" "$APP_ROOT/libexec/pantheon-local-interaction"
 install -m 0755 "$REPO_ROOT/libexec/pantheon-local-provider-url" "$APP_ROOT/libexec/pantheon-local-provider-url"
 install -m 0755 "$REPO_ROOT/libexec/pantheon-local-provider-init" "$APP_ROOT/libexec/pantheon-local-provider-init"

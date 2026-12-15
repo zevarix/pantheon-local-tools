@@ -30,11 +30,33 @@ The established local settings remain:
 [local]
     root = ~/sites/pantheon
     provider = auto
+    browser = system
     doctor-layout = auto
 ```
 
 Manage them with `config init`, `config get`, `config set`, `config unset`, and `config list` as documented by `pantheon-local help`.
 
+
+### Login browser
+
+Guided `plt config init` offers a browser for [optional local login](setup.md#optional-local-login). The choice applies to both providers across all checkouts. Noninteractive `config init --root` and `--provider` leave it unchanged. Use the following commands to select Firefox Developer Edition, inspect the preference or restore the system default.
+
+```bash
+plt config set browser firefox-developer-edition
+plt config get browser
+plt config list
+plt config unset browser
+```
+
+Only `system` and `firefox-developer-edition` are accepted for `local.browser`. Selecting a browser never enables login by itself or changes the OS default.
+
+| Platform | System default | Firefox Developer Edition |
+| --- | --- | --- |
+| macOS | `open` | `Firefox Developer Edition.app` in `/Applications` or `~/Applications` |
+| Linux | `xdg-open` | `firefox-developer-edition` on PATH |
+| WSL2 | Windows PowerShell `Start-Process` | `%ProgramFiles%\Firefox Developer Edition\firefox.exe` through `powershell.exe` |
+
+If PLT cannot find the selected browser, install it in the indicated location or run `plt config unset browser` for future logins. PLT never silently switches browsers.
 
 ### Doctor progress presentation
 

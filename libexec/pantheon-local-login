@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Internal post-setup step. Keep the one-time URL out of tracing, state,
+# diagnostics and any shell or PowerShell command text.
+set +x
+set -euo pipefail
+export LC_ALL=C
+script_dir=$(unset CDPATH; cd -- "$(dirname -- "$0")" && pwd)
+root=$1
+provider=$2
+state=$3
+
+stop() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
+unavailable() {
+  stop 'Firefox Developer Edition is unavailable. Install it or run "plt config unset browser" to use the system default.'
+}
+
+# Resolve a fixed launcher before generating a login. Never interpret a
+# preference as a command, application path or set of arguments.
+browser=$("$script_dir/pantheon-local-core" config get browser) ||
+  stop 'Check the browser preference with "plt config get browser".'
+case "$browser" in
+  system|firefox-developer-edition) ;;
+  *) stop 'Unsupported browser preference. Run "plt config unset browser".' ;;
+esac
+
+platform=$(uname -s)
+# shellcheck disable=SC2016 # PowerShell variables must remain literal.
+case "$platform" in
+  Darwin)
+    command -v open >/dev/null || stop 'macOS open is required for local login.'
+    launcher=(open)
+    if [ "$browser" != system ]; then
+      app='Firefox Developer Edition.app'
+      for bundle in "/Applications/$app" "$HOME/Applications/$app"; do
+        [ ! -x "$bundle/Contents/MacOS/firefox" ] || break
+      done
+      [ -x "$bundle/Contents/MacOS/firefox" ] || unavailable
+      launcher=(open -a "$bundle")
+    fi
+    ;;
+  Linux)
+    if [ -n "${WSL_INTEROP:-}${WSL_DISTRO_NAME:-}" ]; then
+      platform=WSL
+      command -v powershell.exe >/dev/null || stop 'Enable Windows PowerShell interop for WSL login.'
+      launcher=(powershell.exe -NoLogo -NoProfile -NonInteractive -Command)
+      if [ "$browser" = system ]; then
+        action='Start-Process -FilePath ([Console]::In.ReadLine()) -ErrorAction Stop'
+      else
+        locate='$exe = Join-Path $env:ProgramFiles "Firefox Developer Edition\firefox.exe";'
+        "${launcher[@]}" "$locate"' if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { exit 1 }' \
+          </dev/null >/dev/null 2>&1 || unavailable
+        action="$locate"' Start-Process -FilePath $exe -ArgumentList ([Console]::In.ReadLine()) -ErrorAction Stop'
+      fi
+    elif [ "$browser" = system ]; then
+      command -v xdg-open >/dev/null || stop 'Install xdg-utils to open the system browser.'
+      launcher=(xdg-open)
+    else
+      command -v firefox-developer-edition >/dev/null || unavailable
+      launcher=(firefox-developer-edition)
+    fi
+    ;;
+  *) stop 'Local login supports macOS, Linux and WSL2.' ;;
+esac
+
+# Ask the running checkout, never a saved URL, database source or Drush
+# override. Reject paths, credentials, arbitrary remote hosts and stale
+# Multidev names before passing an origin to Drush.
+wrong_site='Cannot verify the local checkout URL. Check the provider URL and Drush URI overrides.'
+origin=$("$script_dir/pantheon-local-provider-url" "$provider" "$root" 2>/dev/null) || stop "$wrong_site"
+pattern='^https?://([a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*)(:([0-9]{1,5}))?$'
+[[ "$origin" =~ $pattern ]] || stop "$wrong_site"
+host=${BASH_REMATCH[1]}
+port=${BASH_REMATCH[4]:-}
+if [ -n "$port" ]; then
+  (( 10#$port > 0 && 10#$port <= 65535 )) || stop "$wrong_site"
+fi
+case "$provider:$host" in
+  lando:*.lndo.site|ddev:*.ddev.site|*:*.test|*:*.localhost|*:localhost|*:127.0.0.1) ;;
+  *) stop "$wrong_site" ;;
+esac
+name=$(git config --file "$state" --get local.name || true)
+if [ -n "$name" ]; then
+  case "$host" in "$name".*) ;; *) stop "$wrong_site" ;; esac
+fi
+
+cd -- "$root"
+unset login_url
+login_url=$("$provider" drush uli --no-browser "--uri=$origin" </dev/null 2>/dev/null) ||
+  stop 'Drush could not generate a local login. Check the local Drupal installation.'
+# A single Drupal reset-login path, optionally language-prefixed. Reject
+# alternate authorities, additional output, queries, fragments and redirects.
+path='^/([A-Za-z0-9_-]+/)?user/reset/[0-9]+/[0-9]+/[A-Za-z0-9_-]+/login$'
+[[ "$login_url" == "$origin/"* && "${login_url#"$origin"}" =~ $path ]] || stop "$wrong_site"
+
+if [ "$platform" = WSL ]; then
+  printf '%s\n' "$login_url" | "${launcher[@]}" "$action" >/dev/null 2>&1
+else
+  "${launcher[@]}" "$login_url" </dev/null >/dev/null 2>&1
+fi

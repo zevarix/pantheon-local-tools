@@ -47,6 +47,7 @@ Usage:
 Configuration keys:
   root          Absolute local root for Pantheon checkouts.
   provider      auto, ddev, or lando.
+  browser       system (default) or firefox-developer-edition for --open-login.
   doctor-layout auto, full, or compact (TTY progress presentation only).
 
 Tag-profile properties:
@@ -61,7 +62,7 @@ USAGE
 multidev_usage() {
   cat <<'USAGE'
 Usage:
-  pantheon-local multidev SITE.ENV [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--setup] [--database-source ENV]
+  pantheon-local multidev SITE.ENV [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--setup] [--database-source ENV] [--open-login]
 
 Clone an existing Pantheon Multidev environment into a new isolated local
 checkout. The remote environment must already exist; this command never
@@ -79,6 +80,11 @@ Options:
                         run Drupal database updates, and rebuild caches.
   --database-source ENV  Override the setup database source (default: SITE.ENV).
                         Requires --setup; replaces local database data.
+  --open-login          Open a local Drupal login after setup succeeds.
+                        Requires --setup without --start. See config get browser.
+
+Example:
+  pantheon-local multidev example-site.feature --setup --database-source live --open-login
 
 Use `pantheon-local multidev create --help` to create a remote Multidev.
 USAGE
@@ -120,6 +126,7 @@ key_to_git_key() {
   case "$1" in
     root) printf '%s\n' 'local.root' ;;
     provider) printf '%s\n' 'local.provider' ;;
+    browser) printf '%s\n' 'local.browser' ;;
     doctor-layout) printf '%s\n' 'local.doctor-layout' ;;
     *) die "unknown configuration key: $1" ;;
   esac
@@ -132,6 +139,7 @@ default_value() {
       printf '%s/%s\n' "${HOME%/}" "$DEFAULT_ROOT_SUFFIX"
       ;;
     provider) printf '%s\n' "$DEFAULT_PROVIDER" ;;
+    browser) printf '%s\n' system ;;
     doctor-layout) printf '%s\n' auto ;;
     *) return 1 ;;
   esac
@@ -166,6 +174,9 @@ validate_value() {
       ;;
     provider)
       case "$value" in auto|ddev|lando) ;; *) die 'provider must be one of: auto, ddev, lando' ;; esac
+      ;;
+    browser)
+      case "$value" in system|firefox-developer-edition) ;; *) die 'browser must be system or firefox-developer-edition' ;; esac
       ;;
     doctor-layout)
       case "$value" in auto|full|compact) ;; *) die 'doctor-layout must be one of: auto, full, compact' ;; esac
@@ -210,18 +221,24 @@ config_get_raw() {
 }
 
 config_get() {
-  local key=$1 git_key value
+  local key=$1 git_key value rc
   require_command git
   git_key=$(key_to_git_key "$key")
   if value=$(config_get_raw "$git_key" 2>/dev/null); then
     if [ "$key" = 'root' ]; then
       value=$(expand_home "$value")
       validate_value root "$value"
-    elif [ "$key" = 'doctor-layout' ]; then
-      validate_value doctor-layout "$value"
+    elif [ "$key" = 'doctor-layout' ] || [ "$key" = browser ]; then
+      validate_value "$key" "$value"
     fi
     printf '%s\n' "$value"
   else
+    rc=$?
+    # A missing preference uses the default. A broken config must not
+    # silently switch the user's requested login browser.
+    if [ "$rc" -ne 1 ] && [ "$key" = browser ]; then
+      die 'cannot read browser preference from configuration'
+    fi
     default_value "$key"
   fi
 }
@@ -394,8 +411,11 @@ tag_prefer_command() {
 }
 
 config_list() {
+  local browser
+  browser=$(config_get browser) || return 1
   printf 'root=%s\n' "$(config_get root)"
   printf 'provider=%s\n' "$(config_get provider)"
+  printf 'browser=%s\n' "$browser"
   printf 'doctor-layout=%s\n' "$(config_get doctor-layout)"
   tag_list | while IFS= read -r line; do
     [ -n "$line" ] || continue
@@ -408,13 +428,15 @@ config_list() {
 }
 
 config_init_summary() {
-  local root=$1 provider=$2
+  local root=$1 provider=$2 browser=$3
   plt_term_style 1 heading 'Configuration:'
   printf '\n'
   plt_term_style 1 muted '  Root:     '
   printf '%s\n' "$root"
   plt_term_style 1 muted '  Provider: '
   printf '%s\n' "$provider"
+  plt_term_style 1 muted '  Browser:  '
+  printf '%s\n' "$browser"
 }
 
 config_init_result() {
@@ -436,7 +458,7 @@ enable_shell_navigation_for_future_terminals() {
 }
 
 config_init_interactive() {
-  local root provider answer choice default_choice confirm_rc
+  local root provider browser answer choice default_choice confirm_rc
 
   root=$(config_get root)
   provider=$(config_get provider)
@@ -475,7 +497,19 @@ config_init_interactive() {
   validate_value provider "$provider"
 
   printf '\n'
-  config_init_summary "$root" "$provider"
+  browser=$(config_get browser)
+  default_choice=1
+  [ "$browser" != firefox-developer-edition ] || default_choice=2
+  plt_interact_choose 'Browser for --open-login:' "$default_choice" \
+    'System default' 'Firefox Developer Edition' || die 'interactive setup ended before browser selection'
+  case "$PLT_INTERACT_CHOICE" in
+    1) browser=system ;;
+    2) browser=firefox-developer-edition ;;
+    *) die 'unexpected browser choice' ;;
+  esac
+
+  printf '\n'
+  config_init_summary "$root" "$provider" "$browser"
 
   printf '\n'
   if plt_interact_confirm 'Save configuration?'; then
@@ -488,9 +522,10 @@ config_init_interactive() {
     return
   fi
 
-  # Both values have been normalized and validated before either write.
+  # Confirm all selections before writing any of them.
   config_set root "$root"
   config_set provider "$provider"
+  config_set browser "$browser"
   config_init_result
   enable_shell_navigation_for_future_terminals
 }
@@ -520,7 +555,7 @@ config_init_command() {
         ;;
       -h|--help|help)
         printf 'Usage: pantheon-local config init [--root PATH] [--provider auto|ddev|lando]\n'
-        printf 'With no options in a terminal, starts guided setup.\n'
+        printf 'With no options in a terminal, starts guided setup including browser selection for --open-login. Use config set browser system or firefox-developer-edition in scripts.\n'
         return
         ;;
       *) die "unknown config init option: $1" ;;
@@ -983,7 +1018,7 @@ print_multidev_plan() {
 }
 
 multidev_command() {
-  local target='' provider_override='' group='' dry_run=false start=false setup=false
+  local target='' provider_override='' group='' dry_run=false start=false setup=false open_login=false
   local database_source='' database_source_supplied=false
   local parsed site env route tag route_dir root base_dir destination local_name
   local provider git_url parent tmp url
@@ -1006,6 +1041,11 @@ multidev_command() {
         ;;
       --start)
         start=true
+        shift
+        ;;
+      --open-login)
+        [ "$open_login" = false ] || die '--open-login may only be supplied once'
+        open_login=true
         shift
         ;;
       --setup)
@@ -1032,9 +1072,13 @@ multidev_command() {
     esac
   done
 
-  [ -n "$target" ] || die 'usage: pantheon-local multidev SITE.ENV [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--setup] [--database-source ENV]'
+  [ -n "$target" ] || die 'usage: pantheon-local multidev SITE.ENV [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--setup] [--database-source ENV] [--open-login]'
   [ -z "$group" ] || validate_group "$group"
   [ "$dry_run" = false ] || [ "$start" = false ] || die '--start cannot be combined with --dry-run'
+  if [ "$open_login" = true ]; then
+    [ "$setup" = true ] || die '--open-login requires --setup'
+    [ "$start" = false ] || die '--open-login cannot be combined with --start'
+  fi
   [ "$database_source_supplied" = false ] || [ "$setup" = true ] || die '--database-source requires --setup'
   if [ "$database_source_supplied" = true ]; then
     [ -n "$database_source" ] || die '--database-source cannot be empty'
@@ -1084,6 +1128,7 @@ multidev_command() {
       fi
       printf '  Database: initial local import from %s\n' "$database_source"
       printf '  Steps:    start provider -> Composer install -> database-only pull -> drush updb -y -> drush cr\n'
+      [ "$open_login" = false ] || printf '  After success: open a local Drupal login in the configured browser.\n'
       printf '  No remote Pantheon data or code is changed.\n'
     fi
     return
@@ -1132,7 +1177,15 @@ multidev_command() {
     printf 'Database: initial local import from %s\n' "$database_source"
     # Setup owns the single provider start, Composer, database-only pull,
     # Drush updates, provenance, and failure-step reporting. Do not retry.
-    if ! (cd "$destination" && "$SETUP" --provider "$provider" --database-source "$database_source"); then
+    set -- --provider "$provider" --database-source "$database_source"
+    if [ "$open_login" = true ]; then
+      set -- "$@" --open-login
+      case "${PANTHEON_LOCAL_CONFIG:-}" in
+        ''|/*) ;;
+        *) export PANTHEON_LOCAL_CONFIG="$PWD/$PANTHEON_LOCAL_CONFIG" ;;
+      esac
+    fi
+    if ! (cd "$destination" && "$SETUP" "$@"); then
       die "Drupal setup failed; checkout retained at $destination. Inspect pantheon-local status there before retrying setup."
     fi
     if url=$(discover_checkout_url "$provider" "$destination"); then

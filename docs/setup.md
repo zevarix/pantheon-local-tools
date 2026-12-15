@@ -22,7 +22,7 @@ automatically stage, commit, or remove them.
 ## Command
 
 ```bash
-pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run]
+pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run] [--open-login]
 ```
 
 Examples:
@@ -37,6 +37,14 @@ pantheon-local setup --database-source live
 `--database-source ENV` explicitly selects the **local database import** source. By default, setup still uses the checkout's recorded Pantheon environment. An override never changes the recorded checkout identity, Git code, files, or the remote environment. It is also used by the opt-in `pantheon-local multidev SITE.ENV --setup --database-source ENV` convenience path for **fresh** local checkouts. When running `setup` directly on an **existing** checkout, the local database may already contain useful data and will be replaced by the pull.
 
 `--provider` overrides provider selection for this run only. It does not rewrite provider project configuration or global PLT configuration.
+
+## Optional local login
+
+Use `plt setup --open-login` to open Drupal in your [preferred browser](configuration.md#login-browser). Add `--dry-run` to preview the request without invoking Drush or opening a browser. Setup still imports the database. Avoid rerunning setup solely to sign in.
+
+After all five steps succeed, PLT asks the running provider for the checkout URL. It invokes `lando drush uli` or `ddev drush uli` with `--no-browser` and the discovered `--uri`. It accepts only a Drupal reset-login link with the same scheme, host and port. A stale Drush URI override, extra output or unexpected redirect prevents launch. PLT neither displays nor stores the one-time link. The browser receives the link and may retain history.
+
+PLT recognizes the provider's standard `.lndo.site` or `.ddev.site` domain, reserved `.test` and `.localhost` hosts, and local loopback addresses when returned by discovery. A recorded Multidev name must match the host's first label. If PLT cannot verify the origin, generate a link or launch the browser, it warns and preserves the completed setup and successful exit status. Check the running site's address and Drush URI settings before signing in manually.
 
 ## Required pipeline
 

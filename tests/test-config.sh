@@ -109,14 +109,14 @@ assert_eq "$(bash "$CLI" config get provider)" 'lando'
 # Guided setup uses effective defaults/current values and confirms before writing.
 # Mutation defaults to No: pressing Enter at the final prompt changes nothing.
 rm -f "$PANTHEON_LOCAL_CONFIG"
-output=$(run_guided_init $'\n\n\n')
+output=$(run_guided_init $'\n\n\n\n')
 assert_contains "$output" 'Save configuration? [y/N]'
 assert_contains "$output" 'Configuration not changed.'
 [ ! -e "$HOME/.zshrc" ] || fail 'cancelled guided init wrote shell startup config'
 [ ! -e "$PANTHEON_LOCAL_CONFIG" ] || fail 'guided config init wrote configuration without explicit consent'
 
 rm -f "$PANTHEON_LOCAL_CONFIG"
-output=$(run_guided_init $'\n\ny\n')
+output=$(run_guided_init $'\n\n\ny\n')
 assert_contains "$output" 'Auto - use the project DDEV or Lando configuration (recommended)'
 assert_contains "$output" 'Configuration saved.'
 [ -f "$HOME/.zshrc" ] || fail 'guided init did not initialize automatic navigation'
@@ -125,19 +125,30 @@ assert_eq "$(bash "$CLI" config get root)" "$HOME/sites/pantheon"
 assert_eq "$(bash "$CLI" config get provider)" 'auto'
 
 rm -f "$PANTHEON_LOCAL_CONFIG"
-run_guided_init $'\n2\ny\n' >/dev/null
+run_guided_init $'\n2\n2\ny\n' >/dev/null
+assert_eq "$(bash "$CLI" config get browser)" firefox-developer-edition
 assert_eq "$(bash "$CLI" config get provider)" 'ddev'
 
 rm -f "$PANTHEON_LOCAL_CONFIG"
-run_guided_init $'\n3\ny\n' >/dev/null
+run_guided_init $'\n3\n\ny\n' >/dev/null
 assert_eq "$(bash "$CLI" config get provider)" 'lando'
 
 bash "$CLI" config set root "$HOME/Keep Root"
 bash "$CLI" config set provider auto
-output=$(run_guided_init "$HOME/Cancelled Root"$'\n2\nn\n')
+output=$(run_guided_init "$HOME/Cancelled Root"$'\n2\n2\nn\n')
 assert_contains "$output" 'Configuration not changed.'
 assert_eq "$(bash "$CLI" config get root)" "$HOME/Keep Root"
 assert_eq "$(bash "$CLI" config get provider)" 'auto'
+
+assert_eq "$(bash "$CLI" config get browser)" system
+bash "$CLI" config set browser firefox-developer-edition
+assert_eq "$(git config --file "$PANTHEON_LOCAL_CONFIG" --get local.browser)" firefox-developer-edition
+bash "$CLI" config init --provider auto </dev/null >/dev/null
+assert_contains "$(bash "$CLI" config list)" 'browser=firefox-developer-edition'
+if bash "$CLI" config set browser 'open --other' >/dev/null 2>&1; then fail 'accepted arbitrary command'; fi
+assert_eq "$(bash "$CLI" config get browser)" firefox-developer-edition
+bash "$CLI" config unset browser
+assert_eq "$(bash "$CLI" config get browser)" system
 
 tilde='~'
 bash "$CLI" config set root "$tilde/Pantheon Sites"

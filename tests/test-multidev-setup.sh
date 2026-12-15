@@ -47,7 +47,7 @@ create_source() {
   esac
   git -C "$path" add .
   git -C "$path" commit -qm 'Create fixture'
-  for branch in feature1 feature2 feature3 feature4 feature5; do
+  for branch in feature1 feature2 feature3 feature4 feature5 feature6; do
     git -C "$path" branch "$branch"
   done
 }
@@ -75,17 +75,31 @@ for provider in lando ddev; do
 set -euo pipefail
 provider=${0##*/}
 case "${1:-}" in
-  info) echo '["https://example-runtime.test"]'; exit 0 ;;
+  info) if [ "${PWD##*/}" = example-site-feature6 ]; then echo '["https://example-site-feature6.lndo.site"]'; exit 0; fi
+        echo '["https://example-runtime.test"]'; exit 0 ;;
   describe) echo '{"raw":{"primary_url":"https://example-ddev.test"}}'; exit 0 ;;
 esac
 line="$PWD|$provider"
 for arg in "$@"; do line="$line|$arg"; done
 printf '%s\n' "$line" >> "$MOCK_LOG"
+if [ "$1" = drush ] && [ "$2" = uli ]; then
+  echo 'https://example-site-feature6.lndo.site/user/reset/1/123/fixtureOnly/login'
+fi
 if [ -n "${MOCK_FAIL_MATCH:-}" ]; then
   case "$line" in *"$MOCK_FAIL_MATCH"*) exit 9 ;; esac
 fi
 MOCK
 done
+unset WSL_DISTRO_NAME WSL_INTEROP
+cat > "$MOCK_BIN/uname" <<'MOCK'
+#!/usr/bin/env bash
+echo Linux
+MOCK
+cat > "$MOCK_BIN/xdg-open" <<'MOCK'
+#!/usr/bin/env bash
+[ "$1" = 'https://example-site-feature6.lndo.site/user/reset/1/123/fixtureOnly/login' ] || exit 1
+echo launched >> "$MOCK_LOG"
+MOCK
 chmod +x "$MOCK_BIN/"*
 export PATH="$MOCK_BIN:$PATH"
 
@@ -100,12 +114,17 @@ contains "$dry" 'initial local import from feature1'
 [ ! -e "$ROOT/multidev/example-site-feature1" ] || fail 'dry-run cloned a checkout'
 [ ! -s "$TMP/nav-destination" ] || fail 'dry-run emitted a shell navigation destination'
 [ ! -s "$MOCK_LOG" ] || fail 'dry-run executed provider'
-live_dry=$(bash "$CLI" multidev example-site.feature2 --dry-run --setup --database-source live)
+live_dry=$(bash "$CLI" multidev example-site.feature2 --dry-run --setup --database-source live --open-login)
+contains "$live_dry" "After success"
 contains "$live_dry" 'initial local import from live'
 [ ! -e "$ROOT/multidev/example-site-feature2" ] || fail 'dry-run created a checkout'
 
 # Unsafe/incompatible flag combinations fail before contacting Pantheon.
 n=$(wc -l < "$MOCK_TERMINUS_LOG")
+if bash "$CLI" multidev example-site.feature1 --open-login >/dev/null 2>&1; then fail 'login without setup'; fi
+if bash "$CLI" multidev example-site.feature1 --start --open-login >/dev/null 2>&1; then fail 'login with start'; fi
+if bash "$CLI" multidev example-site.feature1 --setup --start --open-login >/dev/null 2>&1; then fail 'login with both'; fi
+if bash "$CLI" multidev example-site.feature1 --setup --open-login --open-login >/dev/null 2>&1; then fail 'duplicate login'; fi
 if bash "$CLI" multidev example-site.feature1 --database-source live >/dev/null 2>&1; then fail 'source without --setup'; fi
 if bash "$CLI" multidev example-site.feature1 --setup --database-source ../../live >/dev/null 2>&1; then fail 'invalid source'; fi
 if bash "$CLI" multidev example-site.feature1 --setup --database-source '' >/dev/null 2>&1; then fail 'empty source'; fi
@@ -156,12 +175,21 @@ config_is "$LIVE_STATE" bootstrap.environment feature2
 config_absent "$LIVE_STATE" data.files-source
 clean "$LIVE"
 
+# Login must use the new Multidev origin even when the database comes from Live.
+: > "$MOCK_LOG"
+bash "$CLI" multidev example-site.feature6 --setup --database-source live --open-login > "$TMP/login.out" 2>&1
+LOGIN="$ROOT/multidev/example-site-feature6"
+line_is "$MOCK_LOG" 5 "$LOGIN|lando|drush|cr"
+line_is "$MOCK_LOG" 6 "$LOGIN|lando|drush|uli|--no-browser|--uri=https://example-site-feature6.lndo.site"
+line_is "$MOCK_LOG" 7 launched
+if grep -Fq fixtureOnly "$TMP/login.out" "$LOGIN/.git/pantheon-local-tools/state"; then fail 'login material recorded'; fi
+
 # A failed import leaves the checkout and failed phase intact; no Drush, retry,
 # or automatic cleanup of the source tree occurs.
 : > "$MOCK_LOG"
 export MOCK_FAIL_MATCH='|lando|pull|'
 : > "$TMP/nav-destination"
-if PANTHEON_LOCAL_CHDIR_FILE="$TMP/nav-destination" bash "$CLI" multidev example-site.feature3 --setup --database-source test > "$TMP/fail.out" 2>&1; then fail 'pull failure ignored'; fi
+if PANTHEON_LOCAL_CHDIR_FILE="$TMP/nav-destination" bash "$CLI" multidev example-site.feature3 --setup --open-login --database-source test > "$TMP/fail.out" 2>&1; then fail 'pull failure ignored'; fi
 [ ! -s "$TMP/nav-destination" ] || fail 'failed setup emitted a navigation result'
 MOCK_FAIL_MATCH=''
 FAILED="$ROOT/multidev/example-site-feature3"

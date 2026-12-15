@@ -41,6 +41,8 @@ pantheon-local multidev example-site.feature1 --provider lando --setup --databas
 pantheon-local multidev example-site.feature1 --provider lando --setup --database-source live --dry-run
 ```
 
+To [sign in locally](setup.md#optional-local-login) after setup succeeds, use `plt multidev example-site.feature --setup --database-source live --open-login`. The browser opens the new Multidev checkout even when the database comes from Live. PLT rejects `--open-login` without `--setup` or alongside `--start`. A dry-run shows the login step without generating a link.
+
 The combined dry-run previews both the checkout and setup intent without cloning, starting a provider, running Composer/Drush, or pulling data. If `--start` and `--setup` are both passed, **setup owns the one provider start**; it is not repeated. `--start` alone keeps its existing start-only behavior. No container rebuild is performed implicitly.
 
 If bootstrap fails, PLT stops at that step and **retains the created checkout** and its recorded setup failure for diagnosis; it neither retries nor recreates the checkout. Resolve the failure there, then use `pantheon-local setup` (with the same explicit `--database-source`, if one was chosen) from that checkout. The normal occupied-destination guard blocks another Multidev clone. Setup/Composer may change tracked project files, which PLT leaves for review.

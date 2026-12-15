@@ -132,6 +132,9 @@ assert_contains "$doctor_help" '--format default'
 assert_contains "$doctor_help" '--record FILE'
 
 multidev_help=$(bash "$CLI" multidev --help)
+assert_contains "$multidev_help" 'Requires --setup without --start'
+assert_contains "$(bash "$CLI" setup --help)" '--open-login'
+assert_contains "$(bash "$CLI" config set --help)" 'firefox-developer-edition'
 assert_contains "$multidev_help" 'pantheon-local multidev SITE.ENV [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--setup] [--database-source ENV]'
 assert_contains "$multidev_help" 'The remote environment must already exist'
 assert_contains "$multidev_help" 'Requires --setup; replaces local database data.'

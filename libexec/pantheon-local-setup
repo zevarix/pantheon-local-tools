@@ -14,7 +14,7 @@ TERMINAL_LIB="$SCRIPT_DIR/pantheon-local-terminal"
 usage() {
   cat <<'USAGE'
 Usage:
-  pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run]
+  pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run] [--open-login]
 
 Set up a PLT-managed Drupal checkout using its recorded Pantheon
 environment. Steps:
@@ -44,6 +44,9 @@ Safety and mutation boundaries:
     succeed. Setup stops on the first failed step and records the failed step.
   * Setup does not push code/config/data to Pantheon and does not rewrite base
     DDEV/Lando project configuration.
+  * --open-login requests a local Drupal login only after step 5 succeeds.
+    Set the browser with config set browser system or firefox-developer-edition.
+    Login warnings do not change the completed setup status.
   * --dry-run validates local checkout prerequisites and prints the plan only;
     it does not start a provider, run Composer/Drush, pull data, or change PLT
     checkout state.
@@ -54,6 +57,7 @@ Retry behavior:
 
 Examples:
   pantheon-local setup --dry-run
+  pantheon-local setup --open-login
   pantheon-local setup
   pantheon-local setup --provider lando
   pantheon-local setup --database-source live
@@ -281,7 +285,7 @@ print_plan() {
 }
 
 setup_command() {
-  local provider_override='' database_source='' database_source_supplied=false dry_run=false root git_dir state env site provider git_state
+  local provider_override='' database_source='' database_source_supplied=false dry_run=false open_login=false root git_dir state env site provider git_state
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -297,6 +301,11 @@ setup_command() {
         database_source_supplied=true
         shift 2
         ;;
+      --open-login)
+        [ "$open_login" = false ] || die '--open-login may only be supplied once'
+        open_login=true
+        shift
+        ;;
       --dry-run)
         dry_run=true
         shift
@@ -306,7 +315,7 @@ setup_command() {
         return
         ;;
       --*) die "unknown setup option: $1" ;;
-      *) die 'usage: pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run]' ;;
+      *) die 'usage: pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run] [--open-login]' ;;
     esac
   done
 
@@ -340,6 +349,7 @@ setup_command() {
 
   if [ "$dry_run" = true ]; then
     print_plan "$root" "$site" "$env" "$provider" "$database_source"
+    [ "$open_login" = false ] || printf '  After success: open a local Drupal login in the configured browser.\n'
     return
   fi
 
@@ -407,6 +417,11 @@ setup_command() {
   printf '\n'
   plt_term_style 1 muted 'Status:      '
   printf 'pantheon-local status\n'
+
+  if [ "$open_login" = true ]; then
+    bash "$SCRIPT_DIR/pantheon-local-login" "$root" "$provider" "$state" ||
+      printf 'Warning: setup succeeded, but PLT could not open the local login.\n' >&2
+  fi
 }
 
 setup_command "$@"

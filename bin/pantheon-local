@@ -31,7 +31,7 @@ Commands:
       Print the effective value for a configuration key.
 
   pantheon-local config set KEY VALUE
-      Set one configuration value. Supported keys: root, provider, doctor-layout.
+      Set one configuration value. Supported keys: root, provider, doctor-layout, browser.
 
   pantheon-local config unset KEY
       Remove one stored configuration value so its default applies again.
@@ -95,11 +95,12 @@ Commands:
       Interactive repairs require confirmation. --timing writes duration
       information to stderr.
 
-  pantheon-local multidev SITE.ENV [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--setup] [--database-source ENV]
+  pantheon-local multidev SITE.ENV [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--setup] [--database-source ENV] [--open-login]
       Clone an existing Pantheon Multidev locally; missing remote
       environments are never created. --setup starts the provider, runs
       Composer and Drush, and replaces the local database. Default source is
       SITE.ENV; --database-source ENV overrides it only with --setup.
+      --open-login requires --setup without --start.
 
   pantheon-local multidev create SITE.SOURCE NEW_ENV
     [--provider ddev|lando] [--group NAME] [--dry-run] [--start] [--yes]
@@ -113,10 +114,11 @@ Commands:
       Create missing DDEV/Lando config for a Dev checkout.
       Does not start providers or pull data.
 
-  pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run]
+  pantheon-local setup [--provider ddev|lando] [--database-source ENV] [--dry-run] [--open-login]
       Start provider, run Composer, replace the local database, and run
       Drupal updates/cache rebuild. --database-source selects an import
       source; --dry-run previews the plan only.
+      --open-login opens a local Drupal login after successful setup.
 
   pantheon-local readiness [--provider ddev|lando]
       Check Drupal config without exporting or starting the provider.
@@ -322,10 +324,10 @@ print_command_help() {
         ''|-h|--help|help) render_module_help "$CORE" config --help ;;
         init) render_module_help "$CORE" config init --help ;;
         path) print_leaf_help 'config path' 'Print the active user configuration file path without creating it.' ;;
-        get) print_leaf_help 'config get KEY' 'Print one effective configuration value: root, provider, or doctor-layout.' ;;
-        set) print_leaf_help 'config set KEY VALUE' 'Set one user configuration value: root, provider, or doctor-layout. Does not change Pantheon or Drupal.' ;;
-        unset) print_leaf_help 'config unset KEY' 'Remove one stored configuration value so its default applies.' ;;
-        list) print_leaf_help 'config list' 'List effective settings, Tag routes, precedence rules, and Tag profile properties.' ;;
+        get) print_leaf_help 'config get KEY' 'Print one effective configuration value: root, provider, doctor-layout, or browser (system or firefox-developer-edition).' ;;
+        set) print_leaf_help 'config set KEY VALUE' 'Set one user configuration value: root, provider, doctor-layout, or browser (system or firefox-developer-edition). Does not change Pantheon or Drupal.' ;;
+        unset) print_leaf_help 'config unset KEY' 'Remove one stored configuration value so its default applies. Unsetting browser restores system.' ;;
+        list) print_leaf_help 'config list' 'List effective settings including browser, Tag routes, precedence rules, and Tag profile properties.' ;;
         export) render_module_help "$CONFIG_EXPORT" --help ;;
         tag)
           case "$third" in

@@ -212,6 +212,15 @@ pantheon-local setup
 
 Setup starts the selected provider, runs Composer inside that provider, reuses the guarded database-only pull from the checkout's recorded Pantheon environment, then runs `drush updb -y` and `drush cr`. See [`docs/setup.md`](docs/setup.md) for its mutation and retry contract.
 
+To sign in after the final cache rebuild, add `--open-login` to the setup command you already plan to run. Choose one of these alternatives. Both import a database.
+
+```bash
+plt setup --open-login
+plt multidev example-site.feature --setup --database-source live --open-login
+```
+
+PLT checks that the one-time login points to the running local checkout before opening the [configured browser](docs/configuration.md#login-browser). A failed login leaves the completed setup intact. Use `--dry-run` to preview without generating a login.
+
 Inspect the recorded Tag profile's configuration boundary without exporting anything:
 
 ```bash
@@ -427,7 +436,7 @@ See [`docs/status.md`](docs/status.md) for the status contract.
 
 User configuration is managed through `pantheon-local config`; hand-editing is not required.
 
-For an interactive first run, `pantheon-local config init` guides root/provider selection and writes only after all selected values validate and you confirm the summary. Supplying `--root` and/or `--provider` makes the same command non-interactive; omitted values remain unchanged. The existing `config get/set/unset/list` commands remain the granular scriptable interface.
+For an interactive first run, `pantheon-local config init` guides root, provider and browser selection and writes only after all selected values validate and you confirm the summary. Supplying `--root` and/or `--provider` makes the same command non-interactive; omitted values remain unchanged. The existing `config get/set/unset/list` commands remain the granular scriptable interface.
 
 By default configuration lives at:
 
@@ -441,6 +450,7 @@ Built-in defaults are:
 
 - `root`: `$HOME/sites/pantheon`
 - `provider`: `auto`
+- `browser`: `system` (only used with `--open-login`)
 - Pantheon Tag mappings: none
 - Pantheon Tag profile properties: none
 

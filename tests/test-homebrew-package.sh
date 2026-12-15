@@ -116,6 +116,7 @@ FORMULA_ALIAS="$PREFIX/bin/plt"
 [ -r "$PREFIX/libexec/libexec/pantheon-local-output" ] || fail 'Homebrew output-contract module is missing'
 [ -r "$PREFIX/libexec/libexec/pantheon-local-terminal" ] || fail 'Homebrew terminal-presentation module is missing'
 [ -r "$PREFIX/libexec/libexec/pantheon-local-terminus" ] || fail 'Homebrew Terminus module is missing'
+[ -r "$PREFIX/libexec/libexec/pantheon-local-login" ] || fail 'Homebrew login module is missing'
 [ -r "$PREFIX/libexec/libexec/pantheon-local-interaction" ] || fail 'Homebrew interaction module is missing'
 [ -x "$PREFIX/libexec/libexec/pantheon-local-provider-url" ] || fail 'Homebrew provider URL module is missing'
 [ -x "$PREFIX/libexec/libexec/pantheon-local-provider-init" ] || fail 'Homebrew provider-init module is missing'

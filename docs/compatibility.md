@@ -67,6 +67,7 @@ pantheon-local multidev SITE.ENV
   --start
   --setup
   --database-source ENV
+  --open-login
 
 pantheon-local multidev create SITE.SOURCE NEW_ENV
   --provider ddev|lando
@@ -84,6 +85,7 @@ pantheon-local setup
   --provider ddev|lando
   --database-source ENV
   --dry-run
+  --open-login
 
 pantheon-local readiness
   --provider ddev|lando
@@ -108,13 +110,14 @@ The following user configuration concepts are public:
 
 - `root` — absolute local root for Pantheon checkouts;
 - `provider` — `auto`, `ddev`, or `lando`;
+- [`browser`](configuration.md#login-browser) — `system` (default) or `firefox-developer-edition`. PLT stores this preference in `local.browser` and uses it only with `--open-login`.
 - Pantheon Tag-to-directory mappings managed through `config tag`;
 - optional explicit pairwise Tag route precedence managed through `config tag prefer`, used only when multiple configured routes match one site;
 - optional Pantheon Tag profile properties managed through `config tag profile`:
   - `config-strategy` — `full-export` or `overlay-delta`;
   - `config-path` — a validated project-relative configuration path.
 
-`pantheon-local config init` is a convenience layer over the same configuration model. With no flags in a terminal, it guides root/provider selection, validates all proposed values, summarizes them, confirms before writing, and uses the normal configuration setters. With `--root` and/or `--provider`, it is non-interactive and changes only values explicitly supplied by the caller. Existing `config get/set/unset/list/path` and `config tag` commands remain first-class granular controls.
+`pantheon-local config init` is a convenience layer over the same configuration model. With no flags in a terminal, it guides root, provider and browser selection, validates all proposed values, summarizes them, confirms before writing, and uses the normal configuration setters. With `--root` and/or `--provider`, it is non-interactive and changes only values explicitly supplied by the caller. Existing `config get/set/unset/list/path` and `config tag` commands remain first-class granular controls.
 
 Explicit route precedence is declarative local routing state. It does not edit Pantheon Tags and applies only when both named configured routes match the same site. A preference setter requires both routes to exist, replaces the reverse preference for the same pair, and route removal cleans up preferences involving that Tag.\n\nTag profile properties extend an existing Tag route and use the same Git-compatible `[tag "..."]` subsection. A profile setter does not implicitly create a Tag route. Existing directory-only Tag configuration remains valid, and a Tag route does not need a strategy/path unless a later workflow explicitly requires one. Removing a Tag route through `config tag unset TAG` also removes its optional profile properties so stale strategy/path state is not left behind.
 
@@ -218,14 +221,14 @@ If remote creation succeeds but local checkout/provider start fails, the remote 
 
 ## Drupal setup contract
 
-`pantheon-local setup` is available only for a checkout with PLT checkout-local state containing a valid `pantheon.environment`. That recorded environment is authoritative for the setup database refresh. Setup must not infer an environment from the Git branch or silently fall back to `live`.
+`pantheon-local setup` is available only for a checkout with PLT checkout-local state containing a valid `pantheon.environment`. The recorded environment supplies the database by default. An explicit `--database-source ENV` changes only the import source and leaves the checkout identity unchanged. Setup must not infer an environment from the Git branch or silently fall back to `live`.
 
 The public setup order is:
 
 ```text
 provider start
 → provider-owned composer install
-→ guarded database-only pull from recorded pantheon.environment
+→ guarded database-only pull from the selected source
 → provider-owned drush updb -y
 → provider-owned drush cr
 ```
@@ -235,6 +238,12 @@ Setup stops at the first failed mutating step. It must not continue to database 
 `pantheon-local setup --dry-run` may inspect local prerequisites and print the plan, but must not start/rebuild a provider, execute Composer/Drush, pull data, contact Pantheon through the pull path, or mutate checkout-local bootstrap state.
 
 Setup is a local mutation workflow. It may start/build provider runtime services; Composer may access the network and execute project scripts; the database pull replaces local database data; and Drush may mutate the local database/cache. Setup does not pull files or Git code, export Drupal configuration, push to Pantheon, or rewrite provider-owned base project configuration.
+
+### Optional local login
+
+`setup --open-login` and `multidev SITE.ENV --setup --open-login` request a [local Drupal login](setup.md#optional-local-login) only after all five steps succeed. Multidev rejects `--open-login` without `--setup` or alongside `--start`. Dry runs show the request without generating a link or opening a browser.
+
+The running checkout determines the login origin, even when the database comes from another environment. PLT disables Drush’s automatic browser launch and checks the returned login path, scheme, host and port before opening the link. PLT never prints or saves the one-time link. If origin verification, link generation or browser launch fails, PLT warns and preserves the completed setup status and successful exit code. An unavailable explicit browser never triggers a fallback to the system browser.
 
 ## Drupal readiness contract
 

@@ -14,8 +14,10 @@ const engines = process.env.TEST_BROWSER ? [process.env.TEST_BROWSER] : ['chromi
 for (const engine of engines) {
   const browser = await playwright[engine].launch();
   try {
-    for (const colorScheme of ['light', 'dark']) {
-      const context = await browser.newContext({ colorScheme, reducedMotion: 'reduce' });
+    for (const width of [1440, 390]) for (const colorScheme of ['light', 'dark']) {
+      const context = await browser.newContext({
+        viewport: { width, height: 850 }, colorScheme, reducedMotion: 'reduce'
+      });
       try {
         const errors = [];
         await context.route('**/*', async route => {
@@ -51,18 +53,33 @@ for (const engine of engines) {
         await page.goForward();
         await page.waitForURL(base + 'doctor/');
         await page.goto(base);
-        await page.locator('.md-search__button').click();
+        await page.locator('.md-search__button:visible, label[for="__search"]:visible').click();
         await page.getByRole('combobox', { name: 'Search' }).fill('Doctor diagnostics');
         const result = page.locator('a[role="option"][href$="/doctor/"]').first();
         await result.waitFor();
+        // The search panel lives in shadow DOM. Check the rendered panel
+        // containing the result, independent of minified class names.
+        const background = await result.evaluate(link =>
+          getComputedStyle(link.closest('dialog > *')).backgroundColor);
+        assert.match(background, /^rgb\(/, 'Search results need an opaque background');
         assert.equal(await page.evaluate(() => window.searchResponseType), 'text');
+        if (width === 390) {
+          const toggle = page.getByRole('button', { name: 'Filters' });
+          await toggle.click();
+          const id = await toggle.getAttribute('aria-controls');
+          const panel = page.locator('#' + id);
+          await panel.waitFor();
+          assert.match(await panel.evaluate(el => getComputedStyle(el).backgroundColor),
+            /^rgb\(/, 'Compact search filters need an opaque background');
+          await toggle.click();
+        }
         await result.click();
         await page.waitForURL(base + 'doctor/');
         await page.getByRole('heading', { level: 1, name: 'Doctor diagnostics' }).waitFor();
         await page.waitForFunction(s => document.body.dataset.mdColorScheme === s,
           colorScheme === 'dark' ? 'slate' : 'default');
         assert.deepEqual(errors, []);
-        console.log('PASS', engine, colorScheme, 'immediate Back, Forward, revisit and search');
+        console.log('PASS', engine, width, colorScheme, 'immediate Back, Forward, revisit and search');
       } finally { await context.close(); }
     }
   } finally { await browser.close(); }

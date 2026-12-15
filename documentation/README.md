@@ -61,18 +61,23 @@ Zensical UI 0.0.45 loads `search.json` through its
 and [request helpers](https://github.com/zensical/ui/blob/6c212680f9f3104384fa6cee1ce4c36c063eac4d/src/assets/javascripts/browser/request/index.ts).
 WebKit can reject the asynchronous Blob read during rapid navigation
 ([#188](https://github.com/zevarix/pantheon-local-tools/issues/188)).
-After generation, `fix_search_loader` requests text for the search index
+After generation, `patch_search_bundle` requests text for the search index
 and feeds it directly to the existing JSON parser. Other requests keep
 their default response type. HTTP and parse failures still surface.
+
+The search dialog also defines its own styles inside a shadow root. The
+builder makes the results and compact filter panels opaque using their
+existing palette colors. This keeps the underlying page from showing through
+the results. The backdrop outside the dialog keeps its original dimming.
 
 This temporary patch verifies the input and output SHA-256 digests and
 requires a single matching script reference on every page, including
 the error page. It gives the changed script a new content-based URL.
 The installed package and shared theme remain untouched.
 
-When upgrading the UI, check the upstream loader before changing either
-digest. Once upstream handles rapid navigation safely, remove the patch
-and its bundle-specific tests. Keep the browser navigation and search
+When upgrading the UI, review the loader and panel styles before changing
+either digest. Retire the corresponding edits and bundle tests as upstream
+resolves each problem. Keep the browser navigation and search
 checks, updating the response-type assertion if the transport changes.
 Run the checks against a fresh build in all three engines.
 

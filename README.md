@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/zevarix/pantheon-local-tools?display_name=tag)](https://github.com/zevarix/pantheon-local-tools/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/zevarix/pantheon-local-tools)](LICENSE)
 
-**[Project website](https://plt.zevarix.com/)** · [Latest release](https://github.com/zevarix/pantheon-local-tools/releases/latest) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+**[Project website](https://plt.zevarix.com/)** · [Documentation](https://plt.zevarix.com/docs/) · [Latest release](https://github.com/zevarix/pantheon-local-tools/releases/latest) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 Pantheon Local Tools is a free, open-source CLI for safer, repeatable Pantheon local-development workflows across **DDEV** and **Lando**.
 
@@ -553,6 +553,11 @@ shellcheck bin/pantheon-local libexec/pantheon-local-* install.sh install-apt.sh
 CI runs syntax validation, ShellCheck, and the shell integration suite on Ubuntu and macOS. The project intentionally avoids Bash 4-only features so the shipped shell code remains compatible with the older Bash supplied by macOS as well as modern Bash on Linux and WSL.
 
 ## Documentation
+
+Start with [Your first local Drupal site](https://plt.zevarix.com/docs/first-site/)
+or use the [CLI quick reference](https://plt.zevarix.com/docs/cli-reference/)
+to look up commands and exit codes. The published guides cover the stable
+release. The references below follow the code in this checkout.
 
 - [`docs/workflows.md`](docs/workflows.md) — shared primitive/built-in/downstream workflow model and Terminus authority boundary
 - [`docs/checkout.md`](docs/checkout.md) — canonical Pantheon Dev checkout, estate population, and explicit fast-forward sync

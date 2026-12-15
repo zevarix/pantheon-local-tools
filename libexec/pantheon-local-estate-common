@@ -3,13 +3,16 @@
 # Shared read-only estate discovery helpers.
 # Callers set CORE to the PLT core module before sourcing this file.
 
+# shellcheck disable=SC1090,SC1091 # Runtime-resolved shared library.
+. "$SCRIPT_DIR/pantheon-local-terminus"
+
 estate_require_core() {
   [ -n "${CORE:-}" ] && [ -x "$CORE" ]
 }
 
 terminus_preflight() {
   require_command terminus
-  if ! terminus auth:whoami >/dev/null 2>&1; then
+  if ! terminus_is_authenticated; then
     die_code "$PLT_EXIT_AUTHORITY_UNAVAILABLE" 'Terminus is not authenticated. Run terminus auth:login first.'
   fi
 }

@@ -19,6 +19,9 @@ SHELL_SETUP="$SCRIPT_DIR/pantheon-local-shell-setup"
 # shellcheck disable=SC1090,SC1091 # Runtime-resolved shared library; CI checks files independently.
 . "$INTERACTION_LIB"
 
+# shellcheck disable=SC1090,SC1091 # Runtime-resolved shared library.
+. "$SCRIPT_DIR/pantheon-local-terminus"
+
 usage() {
   cat <<'USAGE'
 Usage:
@@ -644,7 +647,7 @@ sanitize_local_name() {
 
 terminus_preflight() {
   require_command terminus
-  if ! terminus auth:whoami >/dev/null 2>&1; then
+  if ! terminus_is_authenticated; then
     die 'Terminus is not authenticated. See https://docs.pantheon.io/machine-tokens and run terminus auth:login first.'
   fi
 }

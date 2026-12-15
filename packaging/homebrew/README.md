@@ -44,6 +44,7 @@ libexec/
   libexec/pantheon-local-config-profile
   libexec/pantheon-local-config-export
   libexec/pantheon-local-terminal
+  libexec/pantheon-local-terminus
   libexec/pantheon-local-multidev-create
   libexec/pantheon-local-provider-url
   libexec/pantheon-local-provider-init

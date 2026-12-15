@@ -6,16 +6,22 @@ The project follows Semantic Versioning for its public command/configuration con
 
 ## Unreleased
 
+## 0.2.6 — 2026-12-15
+
+Drupal setup can now open a local login after all five steps succeed. Existing setup and clone commands keep their defaults.
+
 ### Added
 
 - Open a verified local Drupal login after successful `setup` or `multidev --setup` with `--open-login`. Choose the system browser or Firefox Developer Edition with `plt config set browser` (#170).
 
 ### Changed
 
+- Use `https://plt.zevarix.com` for new APT installations. Existing clients can keep their current repository URL (#181).
 - Diagnose Docker connectivity and missing Lando sockets after a failed Lando start on macOS when Python 3 and endpoint details are available (#171).
 
 ### Fixed
 
+- Avoid intermittent APT timestamp validation failures when the shell runs with `pipefail` enabled (#175).
 - Require a successful Terminus account lookup before Doctor, checkout, estate status and Multidev discovery. Doctor now reports an unauthenticated session even when Terminus exits successfully without an account (#172).
 
 ## 0.2.5 — 2026-11-17

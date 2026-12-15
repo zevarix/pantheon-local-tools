@@ -6,6 +6,10 @@ The project follows Semantic Versioning for its public command/configuration con
 
 ## Unreleased
 
+### Changed
+
+- Diagnose Docker connectivity and missing Lando sockets after a failed Lando start on macOS when Python 3 and endpoint details are available (#171).
+
 ### Fixed
 
 - Require a successful Terminus account lookup before Doctor, checkout, estate status and Multidev discovery. Doctor now reports an unauthenticated session even when Terminus exits successfully without an account (#172).

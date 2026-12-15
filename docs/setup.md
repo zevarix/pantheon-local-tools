@@ -131,6 +131,19 @@ Provider-owned `.lando.yml`, `.ddev/config.yaml`, services, add-ons, Compose ext
 
 Before each mutating phase, setup records the active step as `in-progress` in checkout-local PLT state. If the phase fails, setup records `failed` plus the exact failed step and stops immediately.
 
+After a failed Lando start on macOS, PLT can use Python 3 to run read-only
+checks with a shared four-second command budget. It checks Docker connectivity
+and compares the active Unix endpoint with Lando's configured socket. If the
+tools or endpoint details are unavailable, the original start failure stands.
+Successful starts, dry runs and DDEV skip these checks.
+
+If Docker works but Lando expects a missing `/var/run/docker.sock`, compare
+`docker context inspect` and `lando config --path engineConfig.socketPath`.
+Docker Desktop can use a per-user socket. Review the
+[default Docker socket setting](https://docs.docker.com/desktop/setup/install/mac-permission-requirements/)
+or your [Lando configuration](https://docs.lando.dev/config/global.html)
+before retrying. PLT does not create socket links or edit these settings.
+
 The recorded step names are:
 
 - `provider-start`;

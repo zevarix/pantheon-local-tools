@@ -57,6 +57,7 @@ PY
 
 # The documented example must remain valid Git config data, not executable shell.
 assert_eq "$(git config --file "$REPO_ROOT/config.example" --get local.provider)" 'auto'
+assert_eq "$(git config --file "$REPO_ROOT/config.example" --get local.browser)" 'system'
 if grep -Eq '(^|[[:space:]])(declare|source|eval)[[:space:]]' "$REPO_ROOT/config.example"; then
   fail 'config.example contains executable shell syntax'
 fi

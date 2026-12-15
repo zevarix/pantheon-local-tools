@@ -26,18 +26,37 @@
     {
       "Getting started": [
         {
+          "Your first local Drupal site": "first-site.md"
+        },
+        {
+          "Install with APT": "apt-repository.md"
+        },
+        {
           "Configuration and Tag routing": "configuration.md"
         },
         {
           "Doctor diagnostics": "doctor.md"
+        }
+      ]
+    },
+    {
+      "Task guides": [
+        {
+          "Develop in an isolated Multidev checkout": "develop-multidev.md"
         },
         {
-          "Install with APT": "apt-repository.md"
+          "Refresh code and data safely": "refresh-site.md"
+        },
+        {
+          "Review and export Drupal configuration safely": "review-configuration.md"
         }
       ]
     },
     {
       "Concepts": [
+        {
+          "How PLT works": "how-plt-works.md"
+        },
         {
           "Provider architecture": "local-provider-architecture.md"
         },
@@ -78,7 +97,17 @@
       ]
     },
     {
+      "Troubleshooting": [
+        {
+          "Troubleshoot a PLT workflow": "troubleshoot.md"
+        }
+      ]
+    },
+    {
       "Reference": [
+        {
+          "CLI quick reference": "cli-reference.md"
+        },
         {
           "Compatibility and command surface": "compatibility.md"
         },

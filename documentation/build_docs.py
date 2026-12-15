@@ -4,6 +4,7 @@ import argparse
 import hashlib
 from html.parser import HTMLParser
 import json
+import re
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
@@ -37,6 +38,110 @@ def source_pages(nav):
         yield nav
     else:
         raise ValueError("Invalid documentation navigation entry")
+
+
+def load_guides(source, pages, released_names):
+    # Guides may explain a released CLI without changing the release tag.
+    # Each guide must be explicitly named and re-reviewed when the pin moves.
+    declared = source.get("guides", {})
+    if not isinstance(declared, dict):
+        raise ValueError("Invalid release-reviewed guide mapping")
+    directory = DOCS / "guides"
+    if directory.is_symlink():
+        raise ValueError("Unsafe guide directory")
+    if directory.exists() and not directory.is_dir():
+        raise ValueError("Invalid guide directory")
+    actual = {path.name for path in directory.iterdir()} if directory.is_dir() else set()
+    if actual != set(declared):
+        raise ValueError("Guide directory differs from declared release-reviewed guides")
+    documents = {}
+    for name, reviewed_commit in declared.items():
+        if (not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md", name)
+                or name == "index.md" or name in released_names or name not in pages):
+            raise ValueError("Guide must have a unique declared navigation path: " + name)
+        if reviewed_commit != source["commit"]:
+            raise ValueError("Guide must be reviewed against the pinned release: " + name)
+        path = directory / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Unsafe guide file: " + name)
+        documents[name] = path.read_bytes()
+    return documents
+
+
+def load_diagrams(source):
+    """Copy only explicitly release-reviewed, self-contained static SVGs."""
+    declared = source.get("diagrams", {})
+    if not isinstance(declared, dict):
+        raise ValueError("Invalid release-reviewed diagram mapping")
+    directory = DOCS / "diagrams"
+    if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+        raise ValueError("Unsafe diagram directory")
+    actual = {path.name for path in directory.iterdir()} if directory.is_dir() else set()
+    if actual != set(declared):
+        raise ValueError("Diagram directory differs from declared release-reviewed diagrams")
+    documents = {}
+    for name, reviewed_commit in declared.items():
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.svg", name):
+            raise ValueError("Invalid diagram name: " + name)
+        if reviewed_commit != source["commit"]:
+            raise ValueError("Diagram must be reviewed against the pinned release: " + name)
+        path = directory / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Unsafe diagram file: " + name)
+        if path.stat().st_size > 65536:
+            raise ValueError("Diagram exceeds static SVG size limit: " + name)
+        data = path.read_bytes()
+        validate_diagram(data, name)
+        documents[name] = data
+    return documents
+
+
+def validate_diagram(data, name):
+    # The authored diagrams need only geometric shapes and text. Keep the
+    # published SVGs independent of scripts, CSS, references and remote assets.
+    if len(data) > 65536:
+        raise ValueError("Diagram exceeds static SVG size limit: " + name)
+    try:
+        text = data.decode("utf-8")
+        if "<!" in text or "<?" in text:
+            raise ValueError("SVG declarations are not supported: " + name)
+        root = ET.fromstring(text)
+    except (UnicodeError, ET.ParseError) as error:
+        raise ValueError("Invalid diagram SVG: " + name) from error
+    namespace = "{http://www.w3.org/2000/svg}"
+    allowed_tags = {"svg", "title", "desc", "g", "rect", "path", "text"}
+    allowed_attrs = {
+        "id", "viewBox", "width", "height", "role", "aria-labelledby",
+        "x", "y", "rx", "d", "fill", "stroke", "stroke-width",
+        "stroke-linecap", "stroke-linejoin", "stroke-dasharray",
+        "font-family", "font-size", "font-weight",
+    }
+    if root.tag != namespace + "svg":
+        raise ValueError("Invalid diagram SVG root: " + name)
+    for element in root.iter():
+        if (not element.tag.startswith(namespace)
+                or element.tag[len(namespace):] not in allowed_tags
+                or (element is not root and element.tag == namespace + "svg")
+                or not set(element.attrib) <= allowed_attrs):
+            raise ValueError("Unsupported static SVG content: " + name)
+        for attribute in ("fill", "stroke"):
+            if attribute in element.attrib and not re.fullmatch(
+                    r"none|#[0-9A-Fa-f]{6}", element.attrib[attribute]):
+                raise ValueError("Unsupported static SVG paint: " + name)
+    width = root.get("width", "")
+    height = root.get("height", "")
+    if (not re.fullmatch(r"[1-9][0-9]{0,3}", width)
+            or not re.fullmatch(r"[1-9][0-9]{0,3}", height)
+            or not (1 <= int(width) <= 2048 and 1 <= int(height) <= 2048)
+            or root.get("viewBox") != "0 0 " + width + " " + height):
+        raise ValueError("Invalid diagram dimensions: " + name)
+    if root.get("role") != "img" or root.get("aria-labelledby") != "title desc":
+        raise ValueError("Diagram requires an accessible title and description: " + name)
+    for tag in ("title", "desc"):
+        labels = root.findall(namespace + tag)
+        if (len(labels) != 1 or labels[0].get("id") != tag
+                or not (labels[0].text or "").strip()):
+            raise ValueError("Diagram requires an accessible title and description: " + name)
 
 
 def sha256(data):
@@ -197,9 +302,12 @@ def build(output):
     if output == ROOT or ROOT in output.parents:
         raise ValueError("Choose a new documentation output directory outside the checkout")
     # Read and validate all required release documents before creating outputs.
-    documents = {"index.md": (DOCS / "index.md").read_bytes()}
+    released_names = set(git("ls-tree", "--name-only", commit + ":docs").decode().splitlines())
+    guides = load_guides(source, pages, released_names)
+    diagrams = load_diagrams(source)
+    documents = {"index.md": (DOCS / "index.md").read_bytes(), **guides}
     for name in pages:
-        if name == "index.md":
+        if name in documents:
             continue
         path = PurePosixPath(name)
         if path.name != name or path.suffix != ".md":
@@ -218,6 +326,11 @@ def build(output):
     docdir.mkdir()
     for name, data in documents.items():
         (docdir / name).write_bytes(data)
+    if diagrams:
+        diagram_dir = docdir / "diagrams"
+        diagram_dir.mkdir()
+        for name, data in diagrams.items():
+            (diagram_dir / name).write_bytes(data)
     styles = docdir / "stylesheets"
     styles.mkdir()
     for filename in ("theme.css", "mode-control.css", "zensical-mode-control.css"):

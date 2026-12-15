@@ -4,6 +4,23 @@ This directory owns the isolated Zensical documentation build, not the CLI,
 product landing page or APT publication workflow. The canonical content is the
 released repository Markdown. `source.json` pins the stable release and commit.
 An explicit update to this pin is required when promoting another release.
+Task-oriented editorial guides live under `guides/`; the `guides` mapping
+in `source.json` explicitly binds every guide to the release commit it was
+reviewed against. A version update requires re-reviewing each guide and
+updating its pin. The builder rejects undeclared guides, missing navigation,
+unsafe paths and attempts to shadow released reference pages. The released
+Markdown remains intact. `index.md` is the site introduction and task index.
+
+The conceptual diagrams are authored SVG sources under `diagrams/`, explicitly
+pinned to the reviewed release by the `diagrams` mapping in `source.json`. The
+builder copies them unchanged after checking the declaration, filename, release
+pin, file size, and a narrow static SVG shape/text vocabulary. External
+references, scripts, CSS and XML declarations are not supported. Keep the
+accessible title/description and matching prose; update the authored SVG rather
+than a generated image. No diagram renderer or network access is required to
+build or read the documentation. For a visual review, render the SVG locally
+(e.g. with an available SVG viewer) and inspect the built guide at its intended
+widths and in both appearances.
 
 ## Build and inspect
 

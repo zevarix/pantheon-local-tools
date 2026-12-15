@@ -39,6 +39,155 @@ class ThemeExportTests(unittest.TestCase):
                     build_docs.verify_theme()
 
 
+class GuideSourceTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.directory = self.root / "guides"
+        self.directory.mkdir()
+        self.name = "first-site.md"
+        self.commit = "a" * 40
+        self.source = {"commit": self.commit, "guides": {self.name: self.commit}}
+        self.pages = ["index.md", self.name, "checkout.md"]
+        self.released = {"checkout.md"}
+        (self.directory / self.name).write_text("# Guide\n", encoding="utf-8")
+        mocked = patch.object(build_docs, "DOCS", self.root)
+        mocked.start()
+        self.addCleanup(mocked.stop)
+
+    def load(self):
+        return build_docs.load_guides(self.source, self.pages, self.released)
+
+    def test_declared_guide_is_read_without_overriding_released_reference(self):
+        self.assertEqual(self.load(), {self.name: b"# Guide\n"})
+
+    def test_release_pin_change_requires_guide_review(self):
+        self.source["commit"] = "b" * 40
+        with self.assertRaisesRegex(ValueError, "reviewed against the pinned release"):
+            self.load()
+
+    def test_undeclared_or_missing_guide_rejected(self):
+        extra = self.directory / "extra.md"
+        extra.write_text("# Extra\n")
+        with self.assertRaisesRegex(ValueError, "differs from declared"):
+            self.load()
+        extra.unlink()
+        (self.directory / self.name).unlink()
+        with self.assertRaisesRegex(ValueError, "differs from declared"):
+            self.load()
+
+    def test_guide_cannot_shadow_reference_or_be_hidden_from_navigation(self):
+        self.released.add(self.name)
+        with self.assertRaisesRegex(ValueError, "unique declared navigation"):
+            self.load()
+        self.released.remove(self.name)
+        self.pages.remove(self.name)
+        with self.assertRaisesRegex(ValueError, "unique declared navigation"):
+            self.load()
+
+    def test_unsafe_name_and_symbolic_link_rejected(self):
+        guide = self.directory / self.name
+        guide.unlink()
+        target = self.root / "outside.md"
+        target.write_text("# Outside\n")
+        guide.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "Unsafe guide file"):
+            self.load()
+        guide.unlink()
+        invalid = "Unexpected Name.md"
+        (self.directory / invalid).write_text("# Bad name\n")
+        self.source["guides"] = {invalid: self.commit}
+        self.pages.append(invalid)
+        with self.assertRaisesRegex(ValueError, "unique declared navigation"):
+            self.load()
+
+
+class DiagramSourceTests(unittest.TestCase):
+    VALID = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 565" '
+             b'width="520" height="565" role="img" aria-labelledby="title desc">'
+             b'<title id="title">Authority</title><desc id="desc">Delegation</desc>'
+             b'<rect x="1" y="1" width="518" height="563" fill="#FFFFFF"/>'
+             b'<text x="20" y="30">PLT</text></svg>')
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.directory = self.root / "diagrams"
+        self.directory.mkdir()
+        self.name = "authority.svg"
+        self.commit = "a" * 40
+        self.source = {"commit": self.commit, "diagrams": {self.name: self.commit}}
+        (self.directory / self.name).write_bytes(self.VALID)
+        mocked = patch.object(build_docs, "DOCS", self.root)
+        mocked.start()
+        self.addCleanup(mocked.stop)
+
+    def test_declared_svg_copied_without_modification(self):
+        self.assertEqual(build_docs.load_diagrams(self.source), {self.name: self.VALID})
+
+    def test_release_pin_and_inventory(self):
+        self.source["commit"] = "b" * 40
+        with self.assertRaisesRegex(ValueError, "reviewed against the pinned release"):
+            build_docs.load_diagrams(self.source)
+        self.source["commit"] = self.commit
+        extra = self.directory / "extra.svg"
+        extra.write_bytes(self.VALID)
+        with self.assertRaisesRegex(ValueError, "differs from declared"):
+            build_docs.load_diagrams(self.source)
+        extra.unlink()
+        (self.directory / self.name).unlink()
+        with self.assertRaisesRegex(ValueError, "differs from declared"):
+            build_docs.load_diagrams(self.source)
+
+    def test_name_and_symlink(self):
+        path = self.directory / self.name
+        path.unlink()
+        other = self.root / "outside.svg"
+        other.write_bytes(self.VALID)
+        path.symlink_to(other)
+        with self.assertRaisesRegex(ValueError, "Unsafe diagram file"):
+            build_docs.load_diagrams(self.source)
+        path.unlink()
+        invalid = "unexpected.html"
+        (self.directory / invalid).write_bytes(self.VALID)
+        self.source["diagrams"] = {invalid: self.commit}
+        with self.assertRaisesRegex(ValueError, "Invalid diagram name"):
+            build_docs.load_diagrams(self.source)
+
+    def test_unsafe_or_active_svg_content_rejected(self):
+        for payload in (b'<script>alert(1)</script>',
+                        b'<image href="https://example.invalid/image"/>',
+                        b'<foreignObject/>', b'<style>text {fill: red}</style>',
+                        b'<rect onclick="alert(1)"/>',
+                        b'<rect fill="url(https://example.invalid/paint)"/>'):
+            with self.subTest(payload=payload):
+                (self.directory / self.name).write_bytes(
+                    self.VALID.replace(b'</svg>', payload + b'</svg>'))
+                with self.assertRaisesRegex(ValueError, "Unsupported static SVG"):
+                    build_docs.load_diagrams(self.source)
+
+    def test_invalid_xml_and_missing_accessible_labels(self):
+        for invalid, message in (
+            (b'<svg>', "Invalid diagram SVG"),
+            (b'<!DOCTYPE svg>' + self.VALID, "SVG declarations"),
+            (self.VALID.replace(b'<desc id="desc">Delegation</desc>', b''),
+             "accessible title and description"),
+            (self.VALID.replace(b'width="520"', b'width="9999"'),
+             "Invalid diagram dimensions"),
+        ):
+            with self.subTest(message=message):
+                (self.directory / self.name).write_bytes(invalid)
+                with self.assertRaisesRegex(ValueError, message):
+                    build_docs.load_diagrams(self.source)
+
+    def test_size_limit(self):
+        (self.directory / self.name).write_bytes(self.VALID + b" " * 65536)
+        with self.assertRaisesRegex(ValueError, "size limit"):
+            build_docs.load_diagrams(self.source)
+
+
 class SiteValidationTests(unittest.TestCase):
     def test_broken_anchor_and_sitemap_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -171,12 +171,17 @@ During diagnosis, Doctor does not run `ddev`, `lando`, Composer, or Drush. A sep
 Doctor verifies:
 
 - Terminus command availability;
-- `auth:whoami` succeeds;
+- `auth:whoami --field=email` succeeds and returns a single account email;
 - accessible site inventory can be read;
 - each site's Dev environment is available;
 - site organization/Tags can be read;
 - canonical Dev connection information can be read;
 - the canonical Git repository is reachable through Git.
+
+If Terminus exits successfully but returns no account, Doctor reports
+`terminus-auth` as failed, skips site discovery and returns exit code `32`.
+Run `terminus auth:login` separately, then retry Doctor. The check never
+prints the account email or starts a login.
 
 Pantheon-owned facts come only from supported Terminus reads. Doctor does not scrape the Dashboard or add a direct Pantheon API client.
 

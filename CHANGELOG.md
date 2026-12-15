@@ -6,6 +6,10 @@ The project follows Semantic Versioning for its public command/configuration con
 
 ## Unreleased
 
+### Fixed
+
+- Require a successful Terminus account lookup before Doctor, checkout, estate status and Multidev discovery. Doctor now reports an unauthenticated session even when Terminus exits successfully without an account (#172).
+
 ## 0.2.5 — 2026-11-17
 
 Patch release improving CLI help, Multidev shell navigation, and test safety while preserving provider, configuration, and structured-output contracts.

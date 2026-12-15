@@ -2088,7 +2088,7 @@ EOF
 
   if [ "$terminus_ok" = true ]; then
     doctor_progress 'checking Terminus authentication...'
-    if terminus auth:whoami >/dev/null 2>&1; then
+    if terminus_is_authenticated; then
       auth_ok=true
       check_add terminus-auth PASS terminus-authenticated '' terminus 'Terminus authentication is valid' '' global
       doctor_progress 'Terminus authentication ready'

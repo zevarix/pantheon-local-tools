@@ -77,7 +77,7 @@ scenario_init() {
   MOCK_TERMINUS_LOG="$SCENARIO/terminus.log"
   MOCK_PROVIDER_LOG="$SCENARIO/provider.log"
   export HOME PANTHEON_LOCAL_CONFIG MOCK_DATA MOCK_TERMINUS_LOG MOCK_PROVIDER_LOG
-  unset MOCK_AUTH_FAIL MOCK_SITE_LIST_FAIL MOCK_ENV_FAIL_SITE MOCK_TAG_FAIL_SITE MOCK_CONNECTION_FAIL_SITE MOCK_BLOCK_ENV_SITE MOCK_BLOCK_READY_FILE MOCK_ENV_DELAY_SITE MOCK_ENV_DELAY_SECONDS MOCK_SSH_GIT_SITE GIT_SSH_COMMAND
+  unset MOCK_AUTH_REPLY MOCK_AUTH_FAIL MOCK_SITE_LIST_FAIL MOCK_ENV_FAIL_SITE MOCK_TAG_FAIL_SITE MOCK_CONNECTION_FAIL_SITE MOCK_BLOCK_ENV_SITE MOCK_BLOCK_READY_FILE MOCK_ENV_DELAY_SITE MOCK_ENV_DELAY_SECONDS MOCK_SSH_GIT_SITE GIT_SSH_COMMAND
   TMPDIR="$SCENARIO/tmp"
   export TMPDIR
   mkdir -p "$HOME" "$MOCK_BIN" "$MOCK_DATA" "$LOCAL_ROOT" "$TMPDIR"
@@ -100,7 +100,7 @@ printf '%s\n' "$line" >> "${MOCK_TERMINUS_LOG:?}"
 case "${1:-}" in
   auth:whoami)
     [ "${MOCK_AUTH_FAIL:-false}" != true ] || exit 9
-    printf '%s\n' 'developer@example.com'
+    printf '%s\n' "${MOCK_AUTH_REPLY-developer@example.com}"
     ;;
   site:list)
     [ "${MOCK_SITE_LIST_FAIL:-false}" != true ] || exit 9
@@ -224,6 +224,43 @@ configure_base() {
   bash "$CLI" config set provider "$provider"
 }
 
+# Terminus can exit successfully without returning a logged-in account (#172).
+scenario_init no_identity
+configure_base ddev
+export MOCK_SITE_LIST_FAIL=true
+rc=0
+report=$(MOCK_AUTH_REPLY='You are not logged in.' bash "$CLI" doctor 2>&1) || rc=$?
+assert_eq "$rc" '32'
+assert_contains "$report" 'Terminus is installed but not authenticated'
+assert_not_contains "$report" 'Terminus authentication is valid'
+assert_file_not_contains "$MOCK_TERMINUS_LOG" 'site:list'
+for reply in 'You are not logged in.' '' '   ' 'not-an-email' $'developer@example.com\nsecond@example.com'; do
+  : > "$MOCK_TERMINUS_LOG"
+  rc=0
+  report=$(MOCK_AUTH_REPLY="$reply" bash "$CLI" doctor --format json) || rc=$?
+  assert_eq "$rc" '32'
+  assert_contains "$report" '"id":"terminus-auth","status":"FAIL"'
+  assert_contains "$report" '"reason_code":"terminus-unauthenticated"'
+  assert_not_contains "$report" '"id":"pantheon-sites"'
+  assert_not_contains "$report" 'developer@example.com'
+  assert_eq "$(cat "$MOCK_TERMINUS_LOG")" 'terminus|auth:whoami|--field=email'
+done
+
+# All Terminus preflights must stop before any site or environment reads.
+assert_login_required() {
+  local output
+  : > "$MOCK_TERMINUS_LOG"
+  if output=$(MOCK_AUTH_REPLY='You are not logged in.' bash "$CLI" "$@" 2>&1); then
+    fail "expected authentication failure for $*"
+  fi
+  assert_contains "$output" 'terminus auth:login'
+  assert_eq "$(cat "$MOCK_TERMINUS_LOG")" 'terminus|auth:whoami|--field=email'
+}
+assert_login_required checkout example-site.dev --dry-run
+assert_login_required estate status example-site
+assert_login_required multidev example-site.feature1 --dry-run
+assert_login_required multidev create example-site.dev feature1 --provider ddev --dry-run
+
 # Healthy setup.
 scenario_init healthy
 create_remote example-site 'Example Group' ddev
@@ -237,6 +274,7 @@ healthy_output=$(bash "$CLI" doctor)
 assert_contains "$healthy_output" 'Pantheon Local Tools doctor'
 assert_contains "$healthy_output" 'PASS'
 assert_contains "$healthy_output" 'Terminus authentication is valid'
+assert_not_contains "$healthy_output" 'developer@example.com'
 assert_contains "$healthy_output" 'canonical Dev Git repository is readable'
 assert_contains "$healthy_output" 'checkout example-site resolves provider ddev'
 assert_not_contains "$healthy_output" 'FAIL'

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+# Terminus can report no login with status zero. Request the account field
+# explicitly and never echo account data or notices into a PLT report.
+terminus_is_authenticated() {
+  local email
+  email=$(terminus auth:whoami --field=email 2>/dev/null) || return 1
+  [[ $email =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]]
+}

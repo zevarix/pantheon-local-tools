@@ -173,9 +173,66 @@ record_bootstrap() {
   git config --file "$state" --replace-all bootstrap.updated-at "$(utc_now)"
 }
 
+# Best effort after recording a failed start. Keep subprocesses noninteractive
+# and discard all raw output (older Lando versions can return full config).
+diagnose_lando_socket() {
+  [ "$(uname -s 2>/dev/null)" = Darwin ] || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 -I -B -S - >&2 2>/dev/null <<'PY'
+import json
+import os
+import stat
+import subprocess
+import time
+
+deadline = time.monotonic() + 4
+
+def inspect(*args):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise SystemExit
+    return subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, timeout=remaining, check=True).stdout
+
+try:
+    inspect("docker", "info", "--format", "{{.ServerVersion}}")
+except subprocess.CalledProcessError:
+    print("Docker CLI cannot reach the engine. Check Docker Desktop and the active context with docker info.")
+    raise SystemExit
+
+host = os.environ.get("DOCKER_HOST")
+if not host or os.environ.get("DOCKER_CONTEXT"):
+    host = inspect("docker", "context", "inspect", "--format",
+                   "{{.Endpoints.docker.Host}}").decode().strip()
+if not host.startswith("unix:///") or not stat.S_ISSOCK(os.stat(host[7:]).st_mode):
+    raise SystemExit
+
+path = json.loads(inspect("lando", "config", "--path", "engineConfig.socketPath", "--format", "json"))
+if not isinstance(path, str) or not os.path.isabs(path):
+    raise SystemExit
+try:
+    if stat.S_ISSOCK(os.stat(path).st_mode):
+        raise SystemExit
+    problem = "a path that is not a socket"
+except FileNotFoundError:
+    problem = "a missing socket"
+
+print("Docker CLI can reach the engine, but Lando is configured for " + problem + ".")
+print("Compare docker context inspect with lando config --path engineConfig.socketPath.")
+if path == "/var/run/docker.sock":
+    print("Docker Desktop may use a per-user socket. Review the default Docker socket setting:")
+    print("https://docs.docker.com/desktop/setup/install/mac-permission-requirements/")
+else:
+    print("Review the configured socket in https://docs.lando.dev/config/global.html")
+PY
+}
+
 fail_step() {
-  local state=$1 env=$2 provider=$3 step=$4 label=$5
+  local state=$1 env=$2 provider=$3 step=$4 label=$5 root=$6
   record_bootstrap "$state" failed "$step" "$env" "$provider"
+  if [ "$provider" = lando ] && [ "$step" = provider-start ]; then
+    (cd "$root" && diagnose_lando_socket) || :
+  fi
   die "$label failed; setup stopped at $step. Fix the failure and rerun pantheon-local setup."
 }
 
@@ -184,7 +241,7 @@ run_provider_step() {
   shift 6
   record_bootstrap "$state" in-progress "$step" "$env" "$provider"
   if ! (cd "$root" && "$provider" "$@"); then
-    fail_step "$state" "$env" "$provider" "$step" "$label"
+    fail_step "$state" "$env" "$provider" "$step" "$label" "$root"
   fi
 }
 
@@ -192,7 +249,7 @@ run_pull_step() {
   local root=$1 state=$2 env=$3 provider=$4 database_source=$5
   record_bootstrap "$state" in-progress database-pull "$env" "$provider"
   if ! (cd "$root" && "$PULL" "$database_source" --database-only --provider "$provider"); then
-    fail_step "$state" "$env" "$provider" database-pull 'database pull'
+    fail_step "$state" "$env" "$provider" database-pull 'database pull' "$root"
   fi
 }
 

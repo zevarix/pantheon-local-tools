@@ -36,6 +36,13 @@ set -euo pipefail
 line='lando'
 for arg in "$@"; do line="$line|$arg"; done
 printf '%s\n' "$line" >> "${MOCK_LOG:?}"
+if [ "$1" = config ]; then
+  case "${MOCK_SOCKET:-unsupported}" in
+    unsupported) echo '{"secret":"private-value"}' ;;
+    *) printf '"%s"\n' "$MOCK_SOCKET" ;;
+  esac
+  exit 0
+fi
 if [ -n "${MOCK_FAIL_MATCH:-}" ]; then
   case "$line" in *"$MOCK_FAIL_MATCH"*) exit 9 ;; esac
 fi
@@ -56,6 +63,24 @@ chmod +x "$MOCK_BIN/ddev"
 
 export PATH="$MOCK_BIN:$PATH"
 export MOCK_LOG
+
+# Only failed macOS Lando starts may inspect Docker. Never use host tools.
+cat > "$MOCK_BIN/uname" <<'MOCK'
+#!/usr/bin/env bash
+echo "${MOCK_OS:-Linux}"
+MOCK
+cat > "$MOCK_BIN/docker" <<'MOCK'
+#!/usr/bin/env bash
+echo "docker|$1" >> "$MOCK_LOG"
+case "$1" in
+  info) if [ "${MOCK_ENGINE:-up}" = slow ]; then exec sleep 15; fi; [ "${MOCK_ENGINE:-up}" = up ] ;;
+  context) echo "${MOCK_ENDPOINT:-unsupported}" ;;
+  *) exit 2 ;;
+esac
+MOCK
+chmod +x "$MOCK_BIN/uname" "$MOCK_BIN/docker"
+unset DOCKER_HOST DOCKER_CONTEXT MOCK_ENGINE MOCK_SOCKET MOCK_ENDPOINT
+export MOCK_OS=Darwin
 
 create_repo() {
   local path=$1 provider=$2 env=$3
@@ -240,6 +265,55 @@ assert_config "$START_STATE" workflow.setup.status failed
 assert_config "$START_STATE" workflow.setup.step provider-start
 assert_config "$START_STATE" workflow.setup.safe-next-action 'rerun pantheon-local setup after resolving the reported failure'
 assert_config_missing "$START_STATE" data.database-source
+
+# A socket file is enough for path inspection. No Docker daemon is started.
+(cd "$TMP_ROOT" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("user.sock")')
+export MOCK_ENDPOINT="unix://$TMP_ROOT/user.sock" MOCK_FAIL_MATCH='lando|start'
+export MOCK_SOCKET="$TMP_ROOT/missing.sock"
+failed_start() {
+  reset_log
+  if report=$(cd "$START_FAIL" && bash "$CLI" setup 2>&1); then fail 'expected failed start'; fi
+  assert_contains "$report" 'setup stopped at provider-start'
+  assert_config "$START_STATE" bootstrap.status failed
+  assert_config "$START_STATE" bootstrap.step provider-start
+  assert_file_not_contains "$MOCK_LOG" 'lando|composer'
+}
+failed_start
+assert_contains "$report" 'Docker CLI can reach the engine'
+assert_contains "$report" 'missing socket'
+assert_contains "$report" 'https://docs.lando.dev/'
+assert_file_contains "$MOCK_LOG" 'lando|config|--path|engineConfig.socketPath|--format|json'
+MOCK_SOCKET="$TMP_ROOT/user.sock" failed_start
+case "$report" in *'missing socket'*) fail 'matching socket flagged' ;; esac
+MOCK_ENGINE=down failed_start
+assert_contains "$report" 'Docker CLI cannot reach the engine'
+assert_file_not_contains "$MOCK_LOG" 'lando|config'
+MOCK_SOCKET=unsupported failed_start
+case "$report" in *'missing socket'*|*'private-value'*) fail 'unsupported config leaked or misdiagnosed' ;; esac
+MOCK_ENDPOINT=ssh://example.invalid failed_start
+assert_file_not_contains "$MOCK_LOG" 'lando|config'
+MOCK_SOCKET="$TMP_ROOT/provider.log" failed_start
+assert_contains "$report" 'not a socket'
+DOCKER_HOST="$MOCK_ENDPOINT" failed_start
+assert_file_not_contains "$MOCK_LOG" 'docker|context'
+assert_contains "$report" 'missing socket'
+started=$SECONDS
+MOCK_ENGINE=slow failed_start
+[ "$((SECONDS - started))" -lt 12 ] || fail 'Docker inspection exceeded deadline'
+assert_file_not_contains "$MOCK_LOG" 'docker|context'
+reset_log
+if (cd "$DDEV" && MOCK_FAIL_MATCH='ddev|start' bash "$CLI" setup >/dev/null 2>&1); then
+  fail 'DDEV start failure unexpectedly succeeded'
+fi
+assert_file_not_contains "$MOCK_LOG" 'docker|'
+MOCK_OS=Linux failed_start
+assert_file_not_contains "$MOCK_LOG" 'docker|'
+unset MOCK_FAIL_MATCH MOCK_SOCKET MOCK_ENDPOINT MOCK_OS
+reset_log
+(cd "$START_FAIL" && bash "$CLI" setup >/dev/null)
+assert_config "$START_STATE" bootstrap.status complete
+assert_file_not_contains "$MOCK_LOG" 'docker|'
+
 
 COMPOSER_FAIL="$TMP_ROOT/composer-fail"
 create_repo "$COMPOSER_FAIL" lando fail2

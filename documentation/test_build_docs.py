@@ -208,7 +208,7 @@ class SiteValidationTests(unittest.TestCase):
                 build_docs.check_site(root, 1)
 
 
-class SearchLoaderTests(unittest.TestCase):
+class SearchBundleTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -216,7 +216,7 @@ class SearchLoaderTests(unittest.TestCase):
         scripts = self.site / "assets/javascripts"
         scripts.mkdir(parents=True)
         self.original = scripts / f"bundle.{build_docs.SEARCH_BUNDLE[:8]}.min.js"
-        self.updated = scripts / f"bundle.{build_docs.TEXT_BUNDLE[:8]}.min.js"
+        self.updated = scripts / f"bundle.{build_docs.PATCHED_BUNDLE[:8]}.min.js"
         # Test against the actual Python dependency pinned in the build lock.
         bundle = distribution("zensical-ui").locate_file(
             "zensical_ui/templates/assets/javascripts/" + self.original.name)
@@ -231,19 +231,26 @@ class SearchLoaderTests(unittest.TestCase):
             self.pages[page] = template.format(self.updated.name)
 
     def test_search_only_uses_text_and_refreshes_all_script_urls(self):
-        build_docs.fix_search_loader(self.site)
+        build_docs.patch_search_bundle(self.site)
         self.assertFalse(self.original.exists())
         script = self.updated.read_bytes()
-        self.assertEqual(build_docs.sha256(script), build_docs.TEXT_BUNDLE)
+        self.assertEqual(build_docs.sha256(script), build_docs.PATCHED_BUNDLE)
         self.assertIn(b'asText?"text":"blob"', script)
         self.assertIn(b'"search.json",zn.base),void 0,true).pipe(m(r=>JSON.parse(r))', script)
         for page, expected in self.pages.items():
             self.assertEqual(page.read_text(), expected)
 
+    def test_opaque_results_and_compact_filters_keep_their_palette(self):
+        build_docs.patch_search_bundle(self.site)
+        script = self.updated.read_bytes()
+        for color in (b'--color-background', b'--color-background-subtle'):
+            self.assertIn(b'background-color:rgb(var(' + color + b'));', script)
+            self.assertNotIn(b'background-color:rgba(var(' + color + b')/var(--alpha-light))', script)
+
     def test_unreviewed_bundle_is_rejected_before_writing(self):
         self.original.write_bytes(self.original.read_bytes() + b" ")
         with self.assertRaisesRegex(ValueError, "new UI bundle"):
-            build_docs.fix_search_loader(self.site)
+            build_docs.patch_search_bundle(self.site)
         self.assertFalse(self.updated.exists())
 
     def test_unexpected_reference_count_is_rejected(self):
@@ -255,7 +262,7 @@ class SearchLoaderTests(unittest.TestCase):
                 shutil.copytree(self.site, site)
                 (site / page.name).write_text(original * count)
                 with self.assertRaisesRegex(ValueError, "bundle reference"):
-                    build_docs.fix_search_loader(site)
+                    build_docs.patch_search_bundle(site)
 
 
 if __name__ == "__main__":

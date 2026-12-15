@@ -149,14 +149,14 @@ def sha256(data):
 
 
 # Zensical UI 0.0.45, src/assets/javascripts/{bundle,browser/request/index}.ts.
-# Remove this compatibility patch once the upstream search loader no longer
-# reads a Blob during page teardown (PLT #188). Never patch an unknown bundle.
+# Reassess the loader (#188) and search panel styles (#96) independently
+# on upgrade. Never patch an unknown bundle.
 SEARCH_BUNDLE = "6e080b7b7df8477b49ae576df2832c21685ffa5ad67fd218b80554e0db44b846"
-TEXT_BUNDLE = "9550ecb2b181517f0d99178b02b844380e499ab15d3e887674cd32e867b53f65"
+PATCHED_BUNDLE = "c7b191f86dbae4d9a73bbd067c1b041cf20a7e698e163d9cb5d3fb8749cf4477"
 
 
-def fix_search_loader(site):
-    """Use XHR text for search only, retaining status checks and JSON errors."""
+def patch_search_bundle(site):
+    """Load the index as text and keep page content out of search results."""
     scripts = site / "assets/javascripts"
     original = scripts / f"bundle.{SEARCH_BUNDLE[:8]}.min.js"
     data = original.read_bytes() if original.is_file() else b""
@@ -165,21 +165,28 @@ def fix_search_loader(site):
 
     # jo is request(), m is map() and ee is shareReplay(). Keep the default
     # Blob response for every other caller, including HTML and XML requests.
+    blur = b'-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);'
     edits = (
         (b'function jo(e,t){', b'function jo(e,t,asText=false){'),
         (b'n.responseType="blob"', b'n.responseType=asText?"text":"blob"'),
         (b'Ye(new URL("search.json",zn.base))',
          b'jo(new URL("search.json",zn.base),void 0,true).pipe(m(r=>JSON.parse(r)),ee(1))'),
+        # The results and compact filter panels have their own shadow styles.
+        # Leave the surrounding backdrop and secondary text alpha unchanged.
+        (b'background-color:rgba(var(--color-background)/var(--alpha-light));' + blur,
+         b'background-color:rgb(var(--color-background));'),
+        (b'background-color:rgba(var(--color-background-subtle)/var(--alpha-light));' + blur,
+         b'background-color:rgb(var(--color-background-subtle));'),
     )
     for before, after in edits:
         if data.count(before) != 1:
-            raise ValueError("Unexpected Zensical search loader")
+            raise ValueError("Unexpected Zensical search bundle")
         data = data.replace(before, after)
-    if sha256(data) != TEXT_BUNDLE:
+    if sha256(data) != PATCHED_BUNDLE:
         raise ValueError("Unexpected patched Zensical search bundle")
 
     # A new URL prevents clients from reusing the original cached script.
-    updated = scripts / f"bundle.{TEXT_BUNDLE[:8]}.min.js"
+    updated = scripts / f"bundle.{PATCHED_BUNDLE[:8]}.min.js"
     with updated.open("xb") as out:
         out.write(data)
     old = f'assets/javascripts/{original.name}"></script>'.encode()
@@ -346,7 +353,7 @@ def build(output):
     (output / "mkdocs.yml").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     executable = Path(sys.executable).parent / "zensical"
     subprocess.run([str(executable), "build", "--strict", "--clean"], cwd=output, check=True)
-    fix_search_loader(output / "site")
+    patch_search_bundle(output / "site")
     check_site(output / "site", len(pages))
     print(f"Release v{version} ({commit}); Themes {theme['sourceCommit']}; local candidate only")
 
